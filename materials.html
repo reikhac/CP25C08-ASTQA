@@ -39,7 +39,7 @@ footer{color:var(--muted);padding:2rem 0}.viewer[hidden]{display:none}
 <p class="small">The viewer does not display download or print controls. Since these PDFs are publicly hosted by GitHub Pages, a technically experienced visitor may still retrieve the underlying files.</p>
 <footer><a href="index.html">← Return to Course Home</a></footer></main>
 <script>
-const pdfFiles=["materials/unit-1.pdf.pdf","materials/unit-2.pdf.pdf","materials/unit-3.pdf.pdf","materials/unit-4.pdf.pdf","materials/unit-5.pdf.pdf","materials/unit-6.pdf.pdf"];
+const pdfFiles=["materials/unit-1.pdf","materials/unit-2.pdf","materials/unit-3.pdf","materials/unit-4.pdf","materials/unit-5.pdf","materials/unit-6.pdf"];
 const unitTitles=["Unit I – Foundations of Software Testing","Unit II – Types of Testing and Risk-Based Approaches","Unit III – Advanced Test Design Techniques","Unit IV – Test Automation and Continuous Testing","Unit V – Software Quality Assurance Frameworks and Metrics","Unit VI – Test Process Improvement and Research Trends"];
 let pdfDoc=null,pageNum=1,scale=1.15,renderTask=null;
 const viewer=document.getElementById('viewer'),canvas=document.getElementById('pdfCanvas'),ctx=canvas.getContext('2d');
