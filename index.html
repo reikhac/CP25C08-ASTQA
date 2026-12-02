@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CP25C08 · Advanced Software Testing and Quality Assurance</title>
+<meta name="description" content="Course site for CP25C08 Advanced Software Testing and Quality Assurance, M.E. Computer Science and Engineering, Anna University Regulations 2025.">
+<style>
+:root{
+  --bg:#f2f6f4; --surface:#ffffff; --ink:#14211c; --muted:#4b5d56; --line:#cfdcd6;
+  --pass:#0b6e55; --pass-bg:#dff1ea; --fail:#a3322a; --fail-bg:#f8e3e0; --term:#10201b; --term-ink:#d6efe5;
+  --head:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1714; --surface:#16231f; --ink:#e3efe9; --muted:#9db3aa; --line:#2b3d37;
+    --pass:#5fd3ae; --pass-bg:#173a30; --fail:#f09a91; --fail-bg:#3d1f1c; --term:#09110f; --term-ink:#cfeadf;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1714; --surface:#16231f; --ink:#e3efe9; --muted:#9db3aa; --line:#2b3d37;
+  --pass:#5fd3ae; --pass-bg:#173a30; --fail:#f09a91; --fail-bg:#3d1f1c; --term:#09110f; --term-ink:#cfeadf;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 var(--body)}
+a{color:var(--pass)}
+:focus-visible{outline:3px solid var(--pass);outline-offset:2px}
+.wrap{max-width:62rem;margin:0 auto;padding:0 1.25rem}
+header.top{border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5}
+header.top .wrap{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding-top:.6rem;padding-bottom:.6rem}
+.code{font-family:var(--head);font-weight:700;font-size:1.05rem;margin-right:auto}
+nav{display:flex;gap:.25rem 1rem;flex-wrap:wrap;font-size:.92rem}
+nav a{color:var(--muted);text-decoration:none;padding:.15rem 0}
+nav a:hover{color:var(--ink);text-decoration:underline}
+button.theme{font:inherit;font-size:.88rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.3rem .7rem;cursor:pointer}
+button.theme:hover{border-color:var(--pass)}
+.hero{padding:3rem 0 2.5rem;display:grid;gap:2rem;grid-template-columns:1.1fr 1fr;align-items:center}
+.hero h1{font-family:var(--head);font-size:clamp(2rem,5vw,3.1rem);line-height:1.1;margin:0 0 1rem;letter-spacing:-.01em}
+.hero p{margin:0 0 .8rem;max-width:34rem;color:var(--muted)}
+.facts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}
+.facts span{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.2rem .8rem;font-size:.9rem}
+.term{background:var(--term);color:var(--term-ink);border-radius:10px;padding:1.1rem 1.2rem;font:.82rem/1.75 var(--mono);overflow-x:auto;border:1px solid var(--line)}
+.term .t{color:#8fa89d}
+.term .ok{color:#5fd3ae;font-weight:700}
+.term .sum{display:block;margin-top:.6rem;border-top:1px solid #2b3d37;padding-top:.5rem}
+section{padding:2.2rem 0;border-top:1px solid var(--line)}
+h2{font-family:var(--head);font-size:1.7rem;margin:0 0 .4rem}
+.lead{color:var(--muted);margin:0 0 1.4rem;max-width:42rem}
+h3{font-size:1.05rem;margin:1.4rem 0 .5rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+.box h3{margin-top:0}
+ul.plain{margin:0;padding-left:1.1rem}
+ul.plain li{margin:.3rem 0}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:.55rem .75rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--pass-bg);color:var(--ink);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.k{display:inline-block;font:700 .8rem var(--mono);background:var(--pass-bg);color:var(--pass);border-radius:4px;padding:.05rem .4rem;white-space:nowrap}
+.u{display:inline-block;min-width:1.7rem;text-align:center;font:700 .78rem var(--mono);border:1px solid var(--line);border-radius:4px;margin-right:.35rem;padding:0 .3rem}
+.act{background:var(--fail-bg)}
+.act .u{border-color:var(--fail);color:var(--fail)}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.88rem;color:var(--muted);margin:0 0 .8rem}
+.legend i{display:inline-block;width:.9rem;height:.9rem;border-radius:3px;vertical-align:-.12rem;margin-right:.3rem;background:var(--fail-bg);border:1px solid var(--fail)}
+.bar{display:flex;height:2.1rem;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:0 0 1rem;font-size:.85rem;font-weight:600}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff}
+.bar .ca{background:#0b6e55}.bar .ese{background:#2f4f6f}
+.card{max-width:26rem;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--pass);border-radius:8px;padding:1.1rem 1.3rem}
+.card dl{margin:.6rem 0 0;display:grid;grid-template-columns:7rem 1fr;gap:.35rem .8rem}
+.card dt{color:var(--muted)}.card dd{margin:0;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding:1.5rem 0 2.5rem;color:var(--muted);font-size:.88rem}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding-top:2rem}
+  .sched thead{display:none}
+  .sched,.sched tbody,.sched tr,.sched td{display:block;width:100%}
+  .sched tr{border-bottom:1px solid var(--line);padding:.4rem 0}
+  .sched td{border:0;padding:.25rem .75rem}
+  .sched td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:.82rem}
+  .sched td.wk{font-weight:700;background:var(--pass-bg)}
+  .sched td.act{background:var(--fail-bg)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <span class="code">CP25C08</span>
+    <nav aria-label="Sections">
+      <a href="#overview">Overview</a><a href="#outcomes">Outcomes</a><a href="#resources">Resources</a>
+      <a href="#schedule">Schedule</a><a href="#assessment">Assessment</a><a href="#contact">Contact</a>
+    </nav>
+    <button class="theme" id="themeBtn" type="button" aria-label="Switch colour theme">Theme</button>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+  <div class="hero" id="overview">
+    <div>
+      <h1>Advanced Software Testing and Quality Assurance</h1>
+      <p>Learn how modern teams find defects early, choose what to test first, automate it, and measure whether quality is improving.</p>
+      <p>The course moves from the test lifecycle and risk-based strategy to advanced test design, automation with CI, quality models and metrics, and test process improvement.</p>
+      <div class="facts">
+        <span>M.E. Computer Science and Engineering</span><span>L-T-P-C: 3-0-0-3</span><span>45 lectures</span><span>CA 40% · End semester 60%</span>
+      </div>
+    </div>
+    <div class="term" role="img" aria-label="Test report listing the six units of the course as passing suites">
+      <span class="t">$ run astqa --units all</span><br>
+      <span class="ok">PASS</span> Unit I&nbsp;&nbsp;&nbsp;Foundations and Test Lifecycle<br>
+      <span class="ok">PASS</span> Unit II&nbsp;&nbsp;Risk-Based Approaches<br>
+      <span class="ok">PASS</span> Unit III Advanced Test Design<br>
+      <span class="ok">PASS</span> Unit IV&nbsp;Automation and Continuous Testing<br>
+      <span class="ok">PASS</span> Unit V&nbsp;&nbsp;SQA Frameworks and Metrics<br>
+      <span class="ok">PASS</span> Unit VI Process Improvement and Trends
+      <span class="sum">Units: 6 passed · Activities: 6 · Lectures: 45</span>
+    </div>
+  </div>
+
+  <h3>Course objectives</h3>
+  <ul class="plain">
+    <li>Understand advanced software testing techniques and their role in quality assurance.</li>
+    <li>Explore automated testing frameworks, tools and methods for test design and test process improvement.</li>
+    <li>Design test plans, develop test cases and assess test results critically.</li>
+  </ul>
+</div>
+
+<section id="outcomes"><div class="wrap">
+  <h2>Course outcomes</h2>
+  <p class="lead">What you will be able to do by the end of the course. The Bloom level comes from each outcome’s action verb. PO/PSO values are those declared in the syllabus (1 low, 2 medium, 3 high).</p>
+  <div class="tw"><table>
+    <thead><tr><th>CO</th><th>Outcome</th><th>Bloom</th><th>PO / PSO</th></tr></thead>
+    <tbody>
+      <tr><td>CO1</td><td>Describe the fundamental concepts, principles, and processes involved in advanced software testing and quality assurance for reliable software development.</td><td><span class="k">K2 Understand</span></td><td>No mapping declared</td></tr>
+      <tr><td>CO2</td><td>Analyze software systems and testing strategies to identify defects, assess risks, and ensure compliance with quality standards.</td><td><span class="k">K4 Analyze</span></td><td>PO1 (3), PSO1 (3)</td></tr>
+      <tr><td>CO3</td><td>Evaluate software testing techniques, quality models, and assurance frameworks to determine their effectiveness in diverse development environments.</td><td><span class="k">K5 Evaluate</span></td><td>PO3 (2), PSO2 (2)</td></tr>
+      <tr><td>CO4</td><td>Design comprehensive testing and quality assurance strategies by selecting appropriate testing tools, automation frameworks, and quality metrics for real-world software projects.</td><td><span class="k">K6 Create</span></td><td>PO2 (1), PSO1 (3)</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="resources"><div class="wrap">
+  <h2>Learning resources</h2>
+  <p class="lead">Textbooks and online courses listed in the syllabus.</p>
+  <div class="grid">
+    <div class="box"><h3>Textbooks and references</h3>
+      <ul class="plain">
+        <li>Glenford J. Myers, <em>The Art of Software Testing</em>, 3rd edition, Wiley.</li>
+        <li>Paul C. Jorgensen, <em>Software Testing: A Craftsman’s Approach</em>, 4th edition, CRC Press.</li>
+        <li>Ron Patton, <em>Software Testing</em>, 2nd edition, Sams Publishing, Pearson Education, 2007.</li>
+        <li>Aditya Mathur, <em>Foundations of Software Testing</em>, 2nd edition, Pearson, 2013.</li>
+        <li>Pressman and Maxim, <em>Software Engineering: A Practitioner’s Approach</em>, McGraw-Hill.</li>
+      </ul></div>
+    <div class="box"><h3>E-resources</h3>
+      <ul class="plain">
+        <li><a href="https://ocw.mit.edu/" target="_blank" rel="noopener">MIT OpenCourseWare</a>: search for the Software Testing course.</li>
+        <li><a href="https://nptel.ac.in/" target="_blank" rel="noopener">NPTEL</a>: Software Testing, IIT Kharagpur (instructor as named in the syllabus: Prof. Nandini Prasad).</li>
+      </ul></div>
+  </div>
+</div></section>
+
+<section id="schedule"><div class="wrap">
+  <h2>Weekly schedule</h2>
+  <p class="lead">45 lectures at three per week over 15 weeks. Unit numbers are shown beside each topic.</p>
+  <p class="legend"><span><i></i>Mandated activity</span></p>
+  <div class="tw"><table class="sched">
+    <thead><tr><th>Week</th><th>Lecture 1</th><th>Lecture 2</th><th>Lecture 3</th></tr></thead>
+    <tbody id="schedBody"></tbody>
+  </table></div>
+  <h3>Lectures per unit</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Unit</th><th>Title</th><th>Lectures</th></tr></thead>
+    <tbody id="unitBody"></tbody>
+  </table></div>
+</div></section>
+
+<section id="assessment"><div class="wrap">
+  <h2>Assessment plan</h2>
+  <p class="lead">Continuous assessment carries 40% and the end semester theory examination 60%. The five continuous assessment components total 100 marks.</p>
+  <div class="bar" role="img" aria-label="Continuous assessment 40 percent, end semester examination 60 percent">
+    <div class="ca" style="width:40%">CA 40%</div><div class="ese" style="width:60%">End semester 60%</div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Component</th><th>Marks</th></tr></thead>
+    <tbody>
+      <tr><td>Assignments</td><td>30</td></tr>
+      <tr><td>Quiz</td><td>10</td></tr>
+      <tr><td>Virtual Demo</td><td>25</td></tr>
+      <tr><td>Flipped Classroom</td><td>10</td></tr>
+      <tr><td>Review of GATE and IES Questions</td><td>25</td></tr>
+      <tr><td><strong>Total</strong></td><td><strong>100</strong></td></tr>
+    </tbody>
+  </table></div>
+  <h3>Mandated activities</h3>
+  <p class="lead">The syllabus mandates one activity per unit but gives marks only per component. The last column is the suggested component for each activity; the instructor can change it.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Unit</th><th>Activity</th><th>Suggested component</th></tr></thead>
+    <tbody>
+      <tr><td>I</td><td>Mapping STLC to Agile/DevOps pipelines</td><td>Assignments (30)</td></tr>
+      <tr><td>II</td><td>Test strategy design for risk-based scenarios</td><td>Assignments (30)</td></tr>
+      <tr><td>III</td><td>Create test cases for a real-world problem using model-based design</td><td>Assignments (30)</td></tr>
+      <tr><td>IV</td><td>Implement a hybrid automation framework for a web-based application</td><td>Virtual Demo (25)</td></tr>
+      <tr><td>V</td><td>Analyze QA strategy in enterprise software (e.g., ERP or banking)</td><td>Flipped Classroom (10)</td></tr>
+      <tr><td>VI</td><td>Design a test improvement roadmap based on TMMi for a sample company</td><td>Virtual Demo (25)</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="contact"><div class="wrap">
+  <h2>Contact</h2>
+  <p class="lead">Questions about the course, schedule or assessments.</p>
+  <div class="card">
+    <strong id="cName"></strong>
+    <dl id="cList"></dl>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">Anna University, Chennai · M.E. Computer Science and Engineering · Regulations 2025 · CP25C08</div></footer>
+
+<script>
+/* Edit this block to fill in the contact card. */
+var CONTACT = {
+  name: "Course instructor",
+  email: "",
+  department: "Department of Computer Science and Engineering",
+  office: "",
+  hours: ""
+};
+
+var UNITS = [
+  ["I","Foundations and Test Lifecycle"],
+  ["II","Types of Testing and Risk-Based Approaches"],
+  ["III","Advanced Test Design Techniques"],
+  ["IV","Test Automation and Continuous Testing"],
+  ["V","Software Quality Assurance Frameworks and Metrics"],
+  ["VI","Test Process Improvement and Research Trends"]
+];
+var L = [
+  ["I","Evolution of testing in agile and DevOps ecosystems"],
+  ["I","STLC phases: requirements analysis to test planning"],
+  ["I","STLC phases: execution to test closure"],
+  ["I","Quality attributes: reliability, maintainability, testability"],
+  ["I","Introduction to testing types and classifications"],
+  ["I","Activity: mapping STLC to Agile/DevOps pipelines",1],
+  ["II","Unit, integration, system and acceptance testing"],
+  ["II","Regression, smoke and sanity testing"],
+  ["II","Risk-based testing and test prioritization"],
+  ["II","Aligning testing strategy with product risk and delivery goals"],
+  ["II","Activity: test strategy design for risk-based scenarios",1],
+  ["III","Black-box strategies: BVA, ECP, decision tables"],
+  ["III","White-box strategies: control flow and data flow"],
+  ["III","State transition and use-case testing"],
+  ["III","Model-based and combinatorial testing"],
+  ["III","Cause-effect graphing"],
+  ["III","Mutation testing and fault injection"],
+  ["III","Fuzz testing"],
+  ["III","Test case minimization and prioritization"],
+  ["III","Activity: test cases using model-based design",1],
+  ["IV","Designing reusable and maintainable automation frameworks (1)"],
+  ["IV","Designing reusable and maintainable automation frameworks (2)"],
+  ["IV","Selenium, TestNG and JUnit"],
+  ["IV","Robot Framework and Cypress"],
+  ["IV","Performance testing: JMeter and LoadRunner concepts"],
+  ["IV","Continuous testing with Jenkins and GitHub"],
+  ["IV","BDD and TDD using Cucumber"],
+  ["IV","Activity: hybrid automation framework (1)",1],
+  ["IV","Activity: hybrid automation framework (2)",1],
+  ["V","Quality planning, control, assurance and improvement"],
+  ["V","SQA activities: reviews, audits, inspections"],
+  ["V","Quality models: McCall and Boehm"],
+  ["V","Quality models: ISO 9126 and ISO 25010"],
+  ["V","Testing metrics: test coverage and defect density"],
+  ["V","Testing metrics: MTBF and test effort"],
+  ["V","Cost of quality and defect leakage"],
+  ["V","Activity: QA strategy in enterprise software",1],
+  ["VI","Test maturity model: TMMi"],
+  ["VI","CMMI-Dev from a QA perspective"],
+  ["VI","Test process audits, benchmarking and reviews"],
+  ["VI","Empirical methods and defect prediction models"],
+  ["VI","AI/ML-based testing: self-healing tests (1)"],
+  ["VI","AI/ML-based testing: anomaly detection (2)"],
+  ["VI","Shift-left/right, visual and mobile testing"],
+  ["VI","Activity: TMMi-based test improvement roadmap",1]
+];
+
+(function(){
+  var sb = document.getElementById("schedBody"), html = "", i, j, w;
+  for (w = 0; w < 15; w++) {
+    html += '<tr><td class="wk">Week ' + (w + 1) + '</td>';
+    for (j = 0; j < 3; j++) {
+      i = w * 3 + j;
+      var e = L[i];
+      html += '<td data-l="Lecture ' + (j + 1) + '"' + (e[2] ? ' class="act"' : '') + '><span class="u">' + e[0] + '</span>' + e[1] + '</td>';
+    }
+    html += '</tr>';
+  }
+  sb.innerHTML = html;
+
+  var ub = document.getElementById("unitBody"), uh = "";
+  UNITS.forEach(function (u) {
+    var n = L.filter(function (x) { return x[0] === u[0]; }).length;
+    uh += '<tr><td>' + u[0] + '</td><td>' + u[1] + '</td><td>' + n + '</td></tr>';
+  });
+  uh += '<tr><td></td><td><strong>Total</strong></td><td><strong>' + L.length + '</strong></td></tr>';
+  ub.innerHTML = uh;
+
+  document.getElementById("cName").textContent = CONTACT.name;
+  var rows = [["Department", CONTACT.department], ["Email", CONTACT.email], ["Office", CONTACT.office], ["Office hours", CONTACT.hours]];
+  var cl = document.getElementById("cList");
+  rows.forEach(function (r) {
+    if (!r[1]) return;
+    var dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = r[0];
+    if (r[0] === "Email") { var a = document.createElement("a"); a.href = "mailto:" + r[1]; a.textContent = r[1]; dd.appendChild(a); }
+    else dd.textContent = r[1];
+    cl.appendChild(dt); cl.appendChild(dd);
+  });
+  if (!CONTACT.email) {
+    var dt2 = document.createElement("dt"), dd2 = document.createElement("dd");
+    dt2.textContent = "Email"; dd2.textContent = "Not added yet";
+    cl.appendChild(dt2); cl.appendChild(dd2);
+  }
+
+  var root = document.documentElement, btn = document.getElementById("themeBtn");
+  try { var saved = localStorage.getItem("theme"); if (saved) root.setAttribute("data-theme", saved); } catch (e) {}
+  btn.addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark" ||
+      (!root.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("theme", next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
