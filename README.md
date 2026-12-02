@@ -52,12 +52,10 @@ In `index.html`, edit the `CONTACT` object near the end of the file:
 
 ```js
 var CONTACT = {
-  name: "Course instructor",
-  email: "",
+  name: "Er. C. Reikha, Associate Professor",
+  email: "reikhac@gmail.com",
   department: "Department of Computer Science and Engineering",
-  office: "",
-  hours: ""
-};
+ };
 ```
 
 ## Enable GitHub Pages
