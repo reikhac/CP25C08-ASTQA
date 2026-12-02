@@ -1,47 +1,76 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Unit-wise learning materials for CP25C08 Advanced Software Testing and Quality Assurance.">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="View unit-wise learning materials for CP25C08 Advanced Software Testing and Quality Assurance.">
 <title>Learning Materials · CP25C08</title>
 <style>
 :root{color-scheme:light;--bg:#f2f6f4;--surface:#fff;--ink:#14211c;--muted:#52645c;--line:#cfdcd6;--accent:#0b6e55;--soft:#e2f1eb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.wrap{max-width:1120px;margin:auto;padding:1rem 1.25rem}
-nav{display:flex;gap:1rem;flex-wrap:wrap}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-.brand{font-weight:750;letter-spacing:.04em;margin-right:1.2rem}
-h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.1rem);margin:.5rem 0}h2{font-size:1.45rem}
+header{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.wrap{max-width:1120px;margin:auto;padding:1rem 1.25rem}
+nav{display:flex;gap:1rem;flex-wrap:wrap}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.brand{font-weight:750;letter-spacing:.04em;margin-right:1.2rem}
+h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.1rem);margin:.5rem 0}h2{font-size:1.25rem}
 .lead{max-width:780px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:1.5rem 0}
-.unit{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.2rem;display:flex;flex-direction:column;min-height:210px}
-.unit .num{font-size:.78rem;font-weight:800;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
-.unit h2{margin:.55rem 0}.unit p{color:var(--muted);margin:.2rem 0 1rem}
-button{border:0;border-radius:9px;background:var(--accent);color:white;padding:.72rem 1rem;font:inherit;font-weight:700;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}.viewer{margin:2rem 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.unit{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.2rem;display:flex;flex-direction:column;min-height:215px}
+.unit .num{font-size:.78rem;font-weight:800;color:var(--accent);letter-spacing:.1em}.unit h2{margin:.55rem 0}.unit p{color:var(--muted);margin:.2rem 0 1rem;flex:1}
+button{border:0;border-radius:9px;background:var(--accent);color:white;padding:.68rem 1rem;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.toolbar button{padding:.45rem .75rem}.toolbar{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.viewer{margin:2rem 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;scroll-margin-top:90px}
 .viewer-head{padding:1rem 1.2rem;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
-.viewer-frame{width:100%;height:min(78vh,850px);border:0;background:#e9eeeb}
-.notice{padding:1.2rem;background:var(--soft);border-radius:12px;color:#183d30}
-.small{font-size:.9rem;color:var(--muted)}footer{color:var(--muted);padding:2rem 0}
-@media(max-width:600px){.viewer-frame{height:65vh}.wrap{padding:1rem}}
-</style>
-</head>
-<body>
+.viewer-body{padding:1rem;background:#e8eeeb;min-height:300px;display:flex;justify-content:center;align-items:flex-start;overflow:auto}
+canvas{display:block;max-width:100%;height:auto;background:white;box-shadow:0 2px 12px #0002}
+.status{padding:1rem;color:var(--muted);text-align:center}.small{font-size:.9rem;color:var(--muted)}
+footer{color:var(--muted);padding:2rem 0}.viewer[hidden]{display:none}
+@media(max-width:600px){.wrap{padding:1rem}.viewer-body{padding:.5rem}}
+</style></head><body>
 <header><div class="wrap" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap"><span class="brand">CP25C08</span><nav aria-label="Course navigation"><a href="index.html">Course Home</a><a href="materials.html" aria-current="page">Learning Materials</a><a href="quiz.html">Formative Quizzes</a></nav></div></header>
-<main class="wrap">
-<p class="small">ADVANCED SOFTWARE TESTING AND QUALITY ASSURANCE</p>
-<h1>Learning Materials</h1>
-<p class="lead">Select a unit to view its lecture notes in the page. The six units follow the course sequence, from testing foundations to process improvement and current research trends.</p>
-<div class="notice" id="availability" role="status"><strong>Document viewer is being prepared.</strong><br>The six source PDFs have been identified in the course Library. They still need to be added to this GitHub repository before the notes can be displayed here.</div>
-<section class="grid" aria-label="Unit-wise materials">
-<article class="unit"><span class="num">Unit I</span><h2>Foundations of Software Testing</h2><p>Testing fundamentals, principles and processes</p><button type="button" disabled aria-disabled="true" title="The PDF is not yet hosted in the course repository">View Notes</button></article><article class="unit"><span class="num">Unit II</span><h2>Types of Testing and Risk-Based Approaches</h2><p>Testing types, test levels and risk-based testing</p><button type="button" disabled aria-disabled="true" title="The PDF is not yet hosted in the course repository">View Notes</button></article><article class="unit"><span class="num">Unit III</span><h2>Advanced Test Design Techniques</h2><p>Advanced techniques for designing effective test cases</p><button type="button" disabled aria-disabled="true" title="The PDF is not yet hosted in the course repository">View Notes</button></article><article class="unit"><span class="num">Unit IV</span><h2>Test Automation and Continuous Testing</h2><p>Automation approaches and continuous testing practices</p><button type="button" disabled aria-disabled="true" title="The PDF is not yet hosted in the course repository">View Notes</button></article><article class="unit"><span class="num">Unit V</span><h2>Software Quality Assurance Frameworks and Metrics</h2><p>Quality frameworks, models and measurement</p><button type="button" disabled aria-disabled="true" title="The PDF is not yet hosted in the course repository">View Notes</button></article><article class="unit"><span class="num">Unit VI</span><h2>Test Process Improvement and Research Trends</h2><p>Process improvement approaches and emerging trends</p><button type="button" disabled aria-disabled="true" title="The PDF is not yet hosted in the course repository">View Notes</button></article>
+<main class="wrap"><p class="small">ADVANCED SOFTWARE TESTING AND QUALITY ASSURANCE</p><h1>Learning Materials</h1>
+<p class="lead">Choose a unit to view its lecture notes. Use the page controls to navigate, zoom or open the viewer full screen.</p>
+<section class="grid" aria-label="Unit-wise materials"><article class="unit"><span class="num">UNIT I</span><h2>Foundations of Software Testing</h2><p>Testing fundamentals, principles and processes</p><button type="button" onclick="openNotes(0)">View Notes</button></article>
+<article class="unit"><span class="num">UNIT II</span><h2>Types of Testing and Risk-Based Approaches</h2><p>Testing types, test levels and risk-based testing</p><button type="button" onclick="openNotes(1)">View Notes</button></article>
+<article class="unit"><span class="num">UNIT III</span><h2>Advanced Test Design Techniques</h2><p>Advanced techniques for designing effective test cases</p><button type="button" onclick="openNotes(2)">View Notes</button></article>
+<article class="unit"><span class="num">UNIT IV</span><h2>Test Automation and Continuous Testing</h2><p>Automation approaches and continuous testing practices</p><button type="button" onclick="openNotes(3)">View Notes</button></article>
+<article class="unit"><span class="num">UNIT V</span><h2>Software Quality Assurance Frameworks and Metrics</h2><p>Quality frameworks, models and measurement</p><button type="button" onclick="openNotes(4)">View Notes</button></article>
+<article class="unit"><span class="num">UNIT VI</span><h2>Test Process Improvement and Research Trends</h2><p>Process improvement approaches and emerging trends</p><button type="button" onclick="openNotes(5)">View Notes</button></article></section>
+<section class="viewer" id="viewer" hidden aria-label="PDF notes viewer">
+<div class="viewer-head"><div><strong id="viewerTitle">Unit notes</strong><div class="small" id="pageInfo" aria-live="polite">Loading document…</div></div>
+<div class="toolbar"><button id="prev" type="button" disabled>Previous</button><button id="next" type="button" disabled>Next</button><button id="zoomOut" type="button" disabled aria-label="Zoom out">−</button><button id="zoomIn" type="button" disabled aria-label="Zoom in">+</button><button id="full" type="button">Full screen</button></div></div>
+<div class="viewer-body" id="canvasWrap"><canvas id="pdfCanvas" aria-label="PDF page"></canvas></div>
+<div class="status" id="status" role="status">Loading notes…</div>
 </section>
-<section class="viewer" aria-label="Notes viewer">
-<div class="viewer-head"><strong id="viewerTitle">Unit notes viewer</strong><span class="small">In-page viewing will be enabled after the PDF files are published.</span></div>
-<div style="padding:1.2rem"><p class="small">The viewer will provide page navigation, zoom and full-screen viewing. No download or print controls will be displayed in the course interface.</p></div>
-</section>
-<p class="small">Note: Hiding download controls in a web viewer does not prevent technically experienced visitors from retrieving a publicly hosted PDF.</p>
-<footer><a href="index.html">← Return to Course Home</a></footer>
-</main>
-</body>
-</html>
+<p class="small">The viewer does not display download or print controls. Since these PDFs are publicly hosted by GitHub Pages, a technically experienced visitor may still retrieve the underlying files.</p>
+<footer><a href="index.html">← Return to Course Home</a></footer></main>
+<script>
+const pdfFiles=["unit-1.pdf.pdf","unit-2.pdf.pdf","unit-3.pdf.pdf","unit-4.pdf.pdf","unit-5.pdf.pdf","unit-6.pdf.pdf"];
+const unitTitles=["Unit I – Foundations of Software Testing","Unit II – Types of Testing and Risk-Based Approaches","Unit III – Advanced Test Design Techniques","Unit IV – Test Automation and Continuous Testing","Unit V – Software Quality Assurance Frameworks and Metrics","Unit VI – Test Process Improvement and Research Trends"];
+let pdfDoc=null,pageNum=1,scale=1.15,renderTask=null;
+const viewer=document.getElementById('viewer'),canvas=document.getElementById('pdfCanvas'),ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status'),pageInfo=document.getElementById('pageInfo');
+function controls(on){['prev','next','zoomOut','zoomIn'].forEach(id=>document.getElementById(id).disabled=!on);}
+async function ensurePdfJs(){
+ if(window.pdfjsLib)return;
+ await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('Could not load the PDF viewer library. Check your internet connection and try again.'));document.head.appendChild(s);});
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+async function openNotes(index){
+ viewer.hidden=false;document.getElementById('viewerTitle').textContent=unitTitles[index];statusEl.textContent='Loading notes…';pageInfo.textContent='';controls(false);viewer.scrollIntoView({behavior:'smooth',block:'start'});
+ try{await ensurePdfJs();pdfDoc=await pdfjsLib.getDocument(pdfFiles[index]).promise;pageNum=1;scale=1.15;controls(true);await renderPage();}
+ catch(err){pdfDoc=null;statusEl.textContent='Unable to open this PDF: '+err.message;pageInfo.textContent='Please check that the file is available in the materials folder.';}
+}
+async function renderPage(){
+ if(!pdfDoc)return;
+ if(renderTask){try{renderTask.cancel();}catch(e){}}
+ const page=await pdfDoc.getPage(pageNum);const viewport=page.getViewport({scale});
+ const maxWidth=Math.max(280,document.getElementById('canvasWrap').clientWidth-32);
+ const adjusted=page.getViewport({scale:Math.min(scale,maxWidth/page.getViewport({scale:1}).width)});
+ canvas.width=Math.floor(adjusted.width);canvas.height=Math.floor(adjusted.height);
+ renderTask=page.render({canvasContext:ctx,viewport:adjusted});
+ try{await renderTask.promise;}catch(e){if(e.name!=='RenderingCancelledException')throw e;}
+ pageInfo.textContent='Page '+pageNum+' of '+pdfDoc.numPages;statusEl.textContent='';
+ document.getElementById('prev').disabled=pageNum<=1;document.getElementById('next').disabled=pageNum>=pdfDoc.numPages;
+}
+document.getElementById('prev').addEventListener('click',()=>{if(pageNum>1){pageNum--;renderPage();}});
+document.getElementById('next').addEventListener('click',()=>{if(pdfDoc&&pageNum<pdfDoc.numPages){pageNum++;renderPage();}});
+document.getElementById('zoomIn').addEventListener('click',()=>{scale=Math.min(2.5,scale+.15);renderPage();});
+document.getElementById('zoomOut').addEventListener('click',()=>{scale=Math.max(.6,scale-.15);renderPage();});
+document.getElementById('full').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await viewer.requestFullscreen();else await document.exitFullscreen();}catch(e){statusEl.textContent='Full-screen mode is not available in this browser.';}});
+window.addEventListener('resize',()=>{if(pdfDoc)renderPage();});
+</script></body></html>
