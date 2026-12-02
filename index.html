@@ -41,10 +41,12 @@ nav a{color:var(--muted);text-decoration:none;padding:.15rem 0}
 nav a:hover{color:var(--ink);text-decoration:underline}
 button.theme{font:inherit;font-size:.88rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.3rem .7rem;cursor:pointer}
 button.theme:hover{border-color:var(--pass)}
-.hero{padding:3rem 0 2.5rem;display:grid;gap:2rem;grid-template-columns:1.1fr 1fr;align-items:center}
+.hero{padding:3rem 0 2.5rem;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%}
+.hero>div{width:100%;min-width:0}
 .hero h1{font-family:var(--head);font-size:clamp(2rem,5vw,3.1rem);line-height:1.1;margin:0 0 1rem;letter-spacing:-.01em}
-.hero p{margin:0 0 .8rem;max-width:34rem;color:var(--muted)}
-.facts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.2rem}
+.hero p{margin:0 0 .8rem;max-width:none;color:var(--muted);text-align:justify}
+.facts{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.65rem 1rem;margin-top:1.2rem}
+.facts span{flex:0 1 auto}
 .facts span{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.2rem .8rem;font-size:.9rem}
 .term{background:var(--term);color:var(--term-ink);border-radius:10px;padding:1.1rem 1.2rem;font:.82rem/1.75 var(--mono);overflow-x:auto;border:1px solid var(--line)}
 .term .t{color:#8fa89d}
