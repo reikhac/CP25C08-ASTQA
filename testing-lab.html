@@ -25,6 +25,7 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <button role="tab" id="tab-decision" aria-controls="decision" aria-selected="false">2. Decision Table</button>
 <button role="tab" id="tab-state" aria-controls="state" aria-selected="false">3. State Transition</button>
 <button role="tab" id="tab-quality" aria-controls="quality" aria-selected="false">4. Defects & Execution</button>
+<button role="tab" id="tab-assessment" aria-controls="assessment" aria-selected="false">5. Student Assessment</button>
 </div>
 <section class="panel active" id="design" role="tabpanel" aria-labelledby="tab-design">
 <h2>Test Case Design Simulator</h2><p class="muted">Practise Equivalence Partitioning (EP) and Boundary Value Analysis (BVA). Choose a ready-made requirement or define your own numeric range, then generate test cases and evaluate a sample input.</p>
@@ -114,6 +115,39 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <div id="defectFeedback" class="result" aria-live="polite">No defects logged yet.</div>
 <div class="tablewrap"><table><thead><tr><th>Defect ID</th><th>Title / module</th><th>Severity</th><th>Priority</th><th>Status</th><th>Reproduction details</th></tr></thead><tbody id="defectRows"><tr><td colspan="6">No defects logged yet.</td></tr></tbody></table></div>
 <div class="step"><strong>Remember:</strong> Severity describes the impact of a defect on the system or user. Priority describes how urgently it should be fixed. A high-severity defect is not automatically the highest-priority item in every project context.</div>
+</section>
+<section class="panel" id="assessment" role="tabpanel" aria-labelledby="tab-assessment">
+<h2>Student Assessment and Performance Dashboard</h2>
+<p class="muted">Use this dashboard to review participation and assess practical understanding across the four Interactive Testing Lab activities. Enter marks based on demonstrated work. The dashboard calculates totals and provides a feedback summary. It is a classroom assessment aid, not an automatically graded student record.</p>
+<h3>Student details</h3>
+<div class="grid">
+<div class="field"><label for="studentName">Student name (optional)</label><input id="studentName" maxlength="80" placeholder="Enter student name"></div>
+<div class="field"><label for="studentClass">Class / section (optional)</label><input id="studentClass" maxlength="40" placeholder="e.g. III Year CSE"></div>
+</div>
+<h3>Activity completion</h3>
+<p class="hint">Tick each activity after the student has completed and reviewed it. Completion is tracked separately from marks.</p>
+<div class="grid">
+<div class="checkrow"><input type="checkbox" id="doneDesign"><label for="doneDesign">1. Test Case Design — BVA / EP</label></div>
+<div class="checkrow"><input type="checkbox" id="doneDecision"><label for="doneDecision">2. Decision Table — rules and test cases</label></div>
+<div class="checkrow"><input type="checkbox" id="doneState"><label for="doneState">3. State Transition — ATM model</label></div>
+<div class="checkrow"><input type="checkbox" id="doneQuality"><label for="doneQuality">4. Defect Reporting and Test Execution</label></div>
+</div>
+<div id="completionSummary" class="result" aria-live="polite">0 of 4 activities completed (0%).</div>
+<h3>Practical assessment rubric</h3>
+<p class="hint">Enter a score from 0 to 25 for each criterion. The suggested total is 100 marks; faculty may adapt the scoring before using this dashboard for formal assessment.</p>
+<div class="tablewrap"><table><thead><tr><th>Assessment criterion</th><th>Evidence to assess</th><th>Marks (0–25)</th></tr></thead><tbody>
+<tr><td>Test case design</td><td>Correct application of BVA / EP and meaningful test data</td><td><input id="markDesign" type="number" min="0" max="25" step="1" value="0" aria-label="Test case design marks out of 25"></td></tr>
+<tr><td>Decision table</td><td>Correct conditions, rule interpretation, minimisation and coverage</td><td><input id="markDecision" type="number" min="0" max="25" step="1" value="0" aria-label="Decision table marks out of 25"></td></tr>
+<tr><td>State transition</td><td>Correct states, events, valid / invalid transitions and PIN attempts</td><td><input id="markState" type="number" min="0" max="25" step="1" value="0" aria-label="State transition marks out of 25"></td></tr>
+<tr><td>Defect reporting and execution</td><td>Clear reproduction steps, severity / priority and test result recording</td><td><input id="markQuality" type="number" min="0" max="25" step="1" value="0" aria-label="Defect reporting and test execution marks out of 25"></td></tr>
+</tbody></table></div>
+<div class="actions"><button class="primary" id="calculateAssessment">Calculate performance</button><button id="resetAssessment">Reset assessment</button></div>
+<div id="assessmentFeedback" class="result" aria-live="polite">Enter marks and calculate to view the performance summary.</div>
+<div class="grid" id="assessmentMetrics" aria-live="polite"></div>
+<h3>Faculty feedback</h3>
+<div class="field"><label for="facultyFeedback">Feedback / improvement guidance</label><textarea id="facultyFeedback" rows="4" maxlength="1000" style="width:100%;padding:.65rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)" placeholder="Mention strengths, errors to correct and the next practice task."></textarea></div>
+<div class="field"><label for="studentReflection">Student reflection (optional)</label><textarea id="studentReflection" rows="3" maxlength="600" style="width:100%;padding:.65rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)" placeholder="What did I learn? Which testing technique do I need to practise further?"></textarea></div>
+<div class="step"><strong>Assessment guidance:</strong> The dashboard does not fetch scores automatically from the other activities. Faculty must review the student's work and enter marks. Completion ticks and marks are independent indicators. No information is uploaded or permanently stored by this page.</div>
 </section>
 <footer><a href="index.html">← Return to Course Home</a> · CP25C08 Advanced Software Testing and Quality Assurance</footer>
 </main>
@@ -254,6 +288,41 @@ $('addDefect').addEventListener('click',()=>{
 });
 $('clearDefects').addEventListener('click',()=>{defectRecords.length=0;renderDefects();$('defectFeedback').textContent='Defect log cleared.';});
 renderExecutionRecords();renderDefects();
+
+const completionIds=['doneDesign','doneDecision','doneState','doneQuality'];
+function renderCompletion(){
+ const count=completionIds.filter(id=>$(id).checked).length;
+ $('completionSummary').innerHTML='<strong>Activity completion:</strong> '+count+' of 4 completed ('+Math.round(count/4*100)+'%).';
+}
+completionIds.forEach(id=>$(id).addEventListener('change',renderCompletion));
+function calculateAssessment(){
+ const ids=['markDesign','markDecision','markState','markQuality'];
+ const values=ids.map(id=>$(id).value.trim()===''?NaN:Number($(id).value));
+ if(values.some(v=>!Number.isInteger(v)||v<0||v>25)){
+  $('assessmentFeedback').className='result error';
+  $('assessmentFeedback').textContent='Enter a whole-number mark from 0 to 25 for every criterion.';
+  $('assessmentMetrics').innerHTML='';
+  return;
+ }
+ const total=values.reduce((a,b)=>a+b,0),pct=total;
+ const band=total>=90?'Excellent':total>=75?'Very Good':total>=60?'Good':total>=50?'Satisfactory':'Needs Improvement';
+ const completed=completionIds.filter(id=>$(id).checked).length;
+ const name=$('studentName').value.trim();
+ $('assessmentFeedback').className='result';
+ $('assessmentFeedback').innerHTML='<strong>Performance summary'+(name?' — '+esc(name):'')+':</strong><p>'+total+' / 100 marks ('+pct+'%) · <strong>'+band+'</strong></p><p>Activities completed: '+completed+' / 4. Class / section: '+esc($('studentClass').value.trim()||'Not entered')+'.</p>';
+ const labels=['Test case design','Decision table','State transition','Defect reporting & execution'];
+ $('assessmentMetrics').innerHTML=values.map((v,i)=>'<div class="result"><strong>'+labels[i]+'</strong><br><span style="font-size:1.45rem">'+v+' / 25</span><div class="hint">'+Math.round(v/25*100)+'% of criterion marks</div></div>').join('');
+}
+$('calculateAssessment').addEventListener('click',calculateAssessment);
+$('resetAssessment').addEventListener('click',()=>{
+ $('studentName').value='';$('studentClass').value='';
+ completionIds.forEach(id=>$(id).checked=false);
+ ['markDesign','markDecision','markState','markQuality'].forEach(id=>$(id).value=0);
+ $('facultyFeedback').value='';$('studentReflection').value='';
+ $('assessmentFeedback').className='result';$('assessmentFeedback').textContent='Enter marks and calculate to view the performance summary.';
+ $('assessmentMetrics').innerHTML='';renderCompletion();
+});
+renderCompletion();
 </script>
 </body>
 </html>
