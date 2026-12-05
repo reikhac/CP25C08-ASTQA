@@ -120,9 +120,11 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <h2>Student Assessment and Performance Dashboard</h2>
 <p class="muted">This dashboard automatically calculates marks from demonstrated answers in the four activity prediction checks. Faculty should review the evidence before formal use.</p>
 <h3>Student details</h3>
+<p class="hint">Enter your details carefully. Register number is used to identify your assessment record.</p>
 <div class="grid">
-<div class="field"><label for="studentName">Student name (optional)</label><input id="studentName" maxlength="80" placeholder="Enter student name"></div>
-<div class="field"><label for="studentClass">Class / section (optional)</label><input id="studentClass" maxlength="40" placeholder="e.g. III Year CSE"></div>
+<div class="field"><label for="studentRegister">Register number *</label><input id="studentRegister" maxlength="40" required placeholder="Enter register number"></div>
+<div class="field"><label for="studentName">Student name *</label><input id="studentName" maxlength="80" required placeholder="Enter student name"></div>
+<div class="field"><label for="studentClass">Class / section *</label><input id="studentClass" maxlength="40" required placeholder="e.g. II Year M.E. CSE"></div>
 </div>
 <h3>Activity completion</h3>
 <p class="hint">Tick each activity after the student has completed and reviewed it. Completion is tracked separately from marks.</p>
@@ -141,13 +143,21 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <tr><td>State transition</td><td>Correct states, events, valid / invalid transitions and PIN attempts</td><td><output id="markState" aria-label="State transition automatically calculated marks">0</output></td></tr>
 <tr><td>Defect reporting and execution</td><td>Clear reproduction steps, severity / priority and test result recording</td><td><output id="markQuality" aria-label="Defect reporting and test execution automatically calculated marks">0</output></td></tr>
 </tbody></table></div>
-<div class="actions"><button class="primary" id="calculateAssessment">Calculate performance</button><button id="resetAssessment">Reset assessment</button></div>
+<div class="actions"><button class="primary" id="calculateAssessment">Calculate performance</button><button id="submitAssessment" type="button">Submit assessment to faculty</button><button id="resetAssessment">Reset assessment</button></div>
+<div id="submissionFeedback" class="result" aria-live="polite">Your marks remain in this browser until you submit them. Submission sends the four checked activity scores to the course assessment database.</div>
+<iframe name="cp25c08SubmitFrame" id="cp25c08SubmitFrame" title="Assessment submission response" hidden></iframe>
+<form id="cp25c08SubmitForm" method="post" target="cp25c08SubmitFrame" hidden>
+<input name="action" value="submit"><input name="requestId" id="submitRequestId">
+<input name="registerNumber" id="postRegister"><input name="studentName" id="postName"><input name="studentClass" id="postClass">
+<input name="design" id="postDesign"><input name="decision" id="postDecision"><input name="state" id="postState"><input name="quality" id="postQuality">
+<input name="checked" value="4"><input name="facultyFeedback" id="postFeedback"><input name="studentReflection" id="postReflection">
+</form>
 <div id="assessmentFeedback" class="result" aria-live="polite">Enter marks and calculate to view the performance summary.</div>
 <div class="grid" id="assessmentMetrics" aria-live="polite"></div>
 <h3>Faculty feedback</h3>
 <div class="field"><label for="facultyFeedback">Feedback / improvement guidance</label><textarea id="facultyFeedback" rows="4" maxlength="1000" style="width:100%;padding:.65rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)" placeholder="Mention strengths, errors to correct and the next practice task."></textarea></div>
 <div class="field"><label for="studentReflection">Student reflection (optional)</label><textarea id="studentReflection" rows="3" maxlength="600" style="width:100%;padding:.65rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)" placeholder="What did I learn? Which testing technique do I need to practise further?"></textarea></div>
-<div class="step"><strong>Assessment guidance:</strong> The dashboard does not fetch scores automatically from the other activities. Faculty must review the student's work and enter marks. Completion ticks and marks are independent indicators. No information is uploaded or permanently stored by this page.</div>
+<div class="step"><strong>Assessment guidance:</strong> Marks are calculated from the first checked attempt in each of the four prediction quizzes. After all four quizzes are checked, submit the assessment to the faculty database. Faculty should review results before formal use. Submission records are stored in the dedicated CP25C08 Google Spreadsheet.</div>
 </section>
 <footer><a href="index.html">← Return to Course Home</a> · CP25C08 Advanced Software Testing and Quality Assurance</footer>
 </main>
@@ -336,6 +346,30 @@ $('resetAssessment').addEventListener('click',()=>{
  $('assessmentMetrics').innerHTML='';renderCompletion();
 });
 renderCompletion();
+
+const PHASE3_ENDPOINT='PASTE_YOUR_DEPLOYED_APPS_SCRIPT_WEB_APP_URL_HERE';
+let phase3RequestId='';
+$('submitAssessment').addEventListener('click',()=>{
+ const feedback=$('submissionFeedback');
+ if(PHASE3_ENDPOINT.startsWith('PASTE_')){feedback.className='result error';feedback.textContent='The faculty database is not connected yet. The course administrator must configure the deployed Apps Script URL.';return;}
+ if(!$('studentRegister').value.trim()||!$('studentName').value.trim()||!$('studentClass').value.trim()){feedback.className='result error';feedback.textContent='Enter your register number, name and class/section.';return;}
+ if(Object.values(predictionSubmitted).some(v=>!v)){feedback.className='result error';feedback.textContent='Complete and check all four activity quizzes before submitting.';return;}
+ calculateAssessment();
+ if(!$('assessmentFeedback').textContent.includes('/ 100 marks')){feedback.className='result error';feedback.textContent='Calculate your performance before submission.';return;}
+ phase3RequestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
+ const values={submitRequestId:phase3RequestId,postRegister:$('studentRegister').value.trim(),postName:$('studentName').value.trim(),postClass:$('studentClass').value.trim(),postDesign:predictionScores.design,postDecision:predictionScores.decision,postState:predictionScores.state,postQuality:predictionScores.quality,postFeedback:$('facultyFeedback').value,postReflection:$('studentReflection').value};
+ Object.entries(values).forEach(([id,v])=>$(id).value=v);
+ $('cp25c08SubmitForm').action=PHASE3_ENDPOINT;
+ feedback.className='result';feedback.textContent='Submitting assessment…';
+ $('cp25c08SubmitForm').submit();
+});
+window.addEventListener('message',event=>{
+ const msg=event.data;
+ if(!msg||msg.requestId!==phase3RequestId)return;
+ const data=msg.data||{};
+ $('submissionFeedback').className='result'+(data.ok?'':' error');
+ $('submissionFeedback').textContent=data.ok?data.message+' Submission ID: '+data.submissionId+' · '+data.total+'/100 · '+data.performance:data.message;
+});
 </script>
 </body>
 </html>
