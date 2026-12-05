@@ -24,6 +24,7 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <button role="tab" id="tab-design" aria-controls="design" aria-selected="true">1. Test Case Design</button>
 <button role="tab" id="tab-decision" aria-controls="decision" aria-selected="false">2. Decision Table</button>
 <button role="tab" id="tab-state" aria-controls="state" aria-selected="false">3. State Transition</button>
+<button role="tab" id="tab-quality" aria-controls="quality" aria-selected="false">4. Defects & Execution</button>
 </div>
 <section class="panel active" id="design" role="tabpanel" aria-labelledby="tab-design">
 <h2>Test Case Design Simulator</h2><p class="muted">Practise Equivalence Partitioning (EP) and Boundary Value Analysis (BVA). Choose a ready-made requirement or define your own numeric range, then generate test cases and evaluate a sample input.</p>
@@ -79,6 +80,40 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <div class="actions"><button class="primary" id="checkTransition">Check transition</button><button id="challengeTransition">Give me an invalid-transition challenge</button><button id="resetState">Reset scenario</button></div>
 <div id="stateOutput" aria-live="polite" class="result">Choose a current state and event to validate a transition.</div>
 <div id="challengeOutput" aria-live="polite" class="step">Challenge: request a challenge to practise identifying an undefined transition.</div>
+</section>
+<section class="panel" id="quality" role="tabpanel" aria-labelledby="tab-quality">
+<h2>Defect Reporting and Test Execution</h2>
+<p class="muted">Practise recording software defects and executing test cases. Add a test case, record its actual result and status, then log defects with severity and priority. Records are held in this browser page session and are not sent to a server.</p>
+<h3>Test execution register</h3>
+<div class="grid">
+<div class="field"><label for="execId">Test case ID</label><input id="execId" value="TC-001" maxlength="20"></div>
+<div class="field"><label for="execTitle">Test scenario</label><input id="execTitle" placeholder="e.g. Login with valid credentials" maxlength="100"></div>
+<div class="field"><label for="execExpected">Expected result</label><input id="execExpected" placeholder="e.g. User reaches dashboard" maxlength="180"></div>
+<div class="field"><label for="execActual">Actual result</label><input id="execActual" placeholder="Enter observed result" maxlength="180"></div>
+<div class="field"><label for="execStatus">Execution status</label><select id="execStatus"><option value="Not Run">Not Run</option><option value="Pass">Pass</option><option value="Fail">Fail</option><option value="Blocked">Blocked</option></select></div>
+</div>
+<div class="actions"><button class="primary" id="addExecution">Add execution record</button><button id="clearExecutions">Clear execution register</button></div>
+<div id="executionFeedback" class="result" aria-live="polite">No test executions recorded yet.</div>
+<div id="executionSummary" class="grid" aria-live="polite"></div>
+<div class="tablewrap"><table><thead><tr><th>ID</th><th>Scenario</th><th>Expected</th><th>Actual</th><th>Status</th></tr></thead><tbody id="executionRows"><tr><td colspan="5">No records yet.</td></tr></tbody></table></div>
+<h3>Defect report form</h3>
+<div class="grid">
+<div class="field"><label for="defectId">Defect ID</label><input id="defectId" value="BUG-001" maxlength="20"></div>
+<div class="field"><label for="defectTitle">Defect title</label><input id="defectTitle" placeholder="Short, specific summary" maxlength="120"></div>
+<div class="field"><label for="defectModule">Module / feature</label><input id="defectModule" placeholder="e.g. Login" maxlength="60"></div>
+<div class="field"><label for="defectSeverity">Severity (impact)</label><select id="defectSeverity"><option>Critical</option><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+<div class="field"><label for="defectPriority">Priority (urgency)</label><select id="defectPriority"><option>Urgent</option><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+<div class="field"><label for="defectStatus">Defect status</label><select id="defectStatus"><option>New</option><option>Assigned</option><option>Fixed</option><option>Retest</option><option>Closed</option><option>Reopened</option></select></div>
+</div>
+<div class="field"><label for="defectSteps">Steps to reproduce</label><input id="defectSteps" placeholder="1. Open login page  2. Enter..." maxlength="300"></div>
+<div class="grid">
+<div class="field"><label for="defectExpected">Expected behaviour</label><input id="defectExpected" placeholder="What should happen?" maxlength="180"></div>
+<div class="field"><label for="defectActual">Actual behaviour</label><input id="defectActual" placeholder="What happened instead?" maxlength="180"></div>
+</div>
+<div class="actions"><button class="primary" id="addDefect">Log defect</button><button id="clearDefects">Clear defect log</button></div>
+<div id="defectFeedback" class="result" aria-live="polite">No defects logged yet.</div>
+<div class="tablewrap"><table><thead><tr><th>Defect ID</th><th>Title / module</th><th>Severity</th><th>Priority</th><th>Status</th><th>Reproduction details</th></tr></thead><tbody id="defectRows"><tr><td colspan="6">No defects logged yet.</td></tr></tbody></table></div>
+<div class="step"><strong>Remember:</strong> Severity describes the impact of a defect on the system or user. Priority describes how urgently it should be fixed. A high-severity defect is not automatically the highest-priority item in every project context.</div>
 </section>
 <footer><a href="index.html">← Return to Course Home</a> · CP25C08 Advanced Software Testing and Quality Assurance</footer>
 </main>
@@ -188,6 +223,37 @@ $('resetState').addEventListener('click',()=>{
  $('stateOutput').className='result';$('stateOutput').textContent='Choose a current state and event to validate a transition.';
  $('challengeOutput').textContent='Challenge: request a challenge to practise identifying an undefined transition.';
 });
+
+const executionRecords=[];
+const defectRecords=[];
+const safeCell=value=>esc(value||'—');
+function renderExecutionRecords(){
+ const counts={Pass:0,Fail:0,Blocked:0,'Not Run':0};
+ executionRecords.forEach(r=>counts[r.status]++);
+ $('executionRows').innerHTML=executionRecords.length?executionRecords.map(r=>'<tr><td>'+safeCell(r.id)+'</td><td>'+safeCell(r.title)+'</td><td>'+safeCell(r.expected)+'</td><td>'+safeCell(r.actual)+'</td><td><strong>'+r.status+'</strong></td></tr>').join(''):'<tr><td colspan="5">No records yet.</td></tr>';
+ $('executionSummary').innerHTML=Object.entries(counts).map(([k,v])=>'<div class="result"><strong>'+k+'</strong><br><span style="font-size:1.5rem">'+v+'</span></div>').join('')+'<div class="result"><strong>Total executed records</strong><br><span style="font-size:1.5rem">'+executionRecords.length+'</span></div>';
+}
+$('addExecution').addEventListener('click',()=>{
+ const r={id:$('execId').value.trim(),title:$('execTitle').value.trim(),expected:$('execExpected').value.trim(),actual:$('execActual').value.trim(),status:$('execStatus').value};
+ if(!r.id||!r.title||!r.expected){$('executionFeedback').className='result error';$('executionFeedback').textContent='Enter a test case ID, scenario and expected result before adding a record.';return;}
+ if(executionRecords.some(x=>x.id.toLowerCase()===r.id.toLowerCase())){$('executionFeedback').className='result error';$('executionFeedback').textContent='That test case ID already exists. Use a unique ID.';return;}
+ if(r.status!=='Not Run'&&!r.actual){$('executionFeedback').className='result error';$('executionFeedback').textContent='Enter the actual result when recording a Pass, Fail or Blocked execution.';return;}
+ executionRecords.push(r);renderExecutionRecords();$('executionFeedback').className='result';$('executionFeedback').textContent='Execution record '+r.id+' added.';
+ $('execId').value='TC-'+String(executionRecords.length+1).padStart(3,'0');$('execTitle').value='';$('execExpected').value='';$('execActual').value='';$('execStatus').value='Not Run';
+});
+$('clearExecutions').addEventListener('click',()=>{executionRecords.length=0;renderExecutionRecords();$('executionFeedback').textContent='Execution register cleared.';});
+function renderDefects(){
+ $('defectRows').innerHTML=defectRecords.length?defectRecords.map(d=>'<tr><td>'+safeCell(d.id)+'</td><td><strong>'+safeCell(d.title)+'</strong><br>'+safeCell(d.module)+'</td><td>'+d.severity+'</td><td>'+d.priority+'</td><td>'+d.status+'</td><td><strong>Steps:</strong> '+safeCell(d.steps)+'<br><strong>Expected:</strong> '+safeCell(d.expected)+'<br><strong>Actual:</strong> '+safeCell(d.actual)+'</td></tr>').join(''):'<tr><td colspan="6">No defects logged yet.</td></tr>';
+}
+$('addDefect').addEventListener('click',()=>{
+ const d={id:$('defectId').value.trim(),title:$('defectTitle').value.trim(),module:$('defectModule').value.trim(),severity:$('defectSeverity').value,priority:$('defectPriority').value,status:$('defectStatus').value,steps:$('defectSteps').value.trim(),expected:$('defectExpected').value.trim(),actual:$('defectActual').value.trim()};
+ if(!d.id||!d.title||!d.steps||!d.expected||!d.actual){$('defectFeedback').className='result error';$('defectFeedback').textContent='Complete the defect ID, title, reproduction steps, expected behaviour and actual behaviour.';return;}
+ if(defectRecords.some(x=>x.id.toLowerCase()===d.id.toLowerCase())){$('defectFeedback').className='result error';$('defectFeedback').textContent='That defect ID already exists. Use a unique ID.';return;}
+ defectRecords.push(d);renderDefects();$('defectFeedback').className='result';$('defectFeedback').textContent='Defect '+d.id+' logged successfully in this session.';
+ $('defectId').value='BUG-'+String(defectRecords.length+1).padStart(3,'0');$('defectTitle').value='';$('defectModule').value='';$('defectSteps').value='';$('defectExpected').value='';$('defectActual').value='';
+});
+$('clearDefects').addEventListener('click',()=>{defectRecords.length=0;renderDefects();$('defectFeedback').textContent='Defect log cleared.';});
+renderExecutionRecords();renderDefects();
 </script>
 </body>
 </html>
