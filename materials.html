@@ -23,7 +23,7 @@ footer{color:var(--muted);padding:2rem 0}.viewer[hidden]{display:none}
 \np, li { text-align: justify; text-justify: inter-word; }\n.course-brand{white-space:nowrap;font-size:clamp(.55rem,1.35vw,1rem);letter-spacing:.015em;max-width:100%;flex-shrink:1}\n
 header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65rem}.course-brand{display:block;width:100%;white-space:nowrap}header nav{width:100%}
 
-.unit-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.unit-actions button,.revision-heading button{border:0;border-radius:9px;background:var(--accent);color:#fff;padding:.62rem .85rem;font:inherit;font-weight:700;cursor:pointer}.unit-actions .revision-btn{background:#e2f1eb;color:#0b6e55;border:1px solid #b9d9cc}.revision-area{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1rem;margin:1.25rem 0;scroll-margin-top:100px}.revision-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:.25rem .25rem .8rem;margin-bottom:.8rem}.revision-heading h2{margin:.2rem 0}.revision-area .unit{border:1px solid var(--line);border-radius:12px;margin:.75rem 0;overflow:hidden}.revision-area .unit summary{cursor:pointer;padding:1rem;display:flex;gap:.8rem;align-items:center;list-style:none}.revision-area .unit summary::-webkit-details-marker{display:none}.revision-area .unit summary:after{content:"＋";margin-left:auto;color:var(--accent);font-weight:800}.revision-area .unit[open] summary:after{content:"−"}.revision-area .content{padding:.2rem 1.15rem 1.15rem;border-top:1px solid var(--line)}.revision-area table{width:100%;border-collapse:collapse;margin:.7rem 0}.revision-area th,.revision-area td{border:1px solid var(--line);padding:.5rem;text-align:left;vertical-align:top}.revision-area th{background:var(--soft)}.revision-area .formula{font-family:ui-monospace,Consolas,monospace;background:#f4f7f5;padding:.4rem .6rem;border-radius:6px;display:block;overflow-wrap:anywhere}@media(max-width:620px){.unit-actions button{flex:1}.revision-heading button{width:100%}}
+.unit-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:1rem}.unit-actions button,.revision-heading button{border:0;border-radius:9px;background:var(--accent);color:#fff;padding:.62rem .85rem;font:inherit;font-weight:700;cursor:pointer}.unit-actions .revision-btn{background:#e2f1eb;color:#0b6e55;border:1px solid #b9d9cc}.revision-area{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1rem;margin:1.25rem 0;scroll-margin-top:100px}.revision-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:.25rem .25rem .8rem;margin-bottom:.8rem}.revision-heading h2{margin:.2rem 0}.revision-area .unit{border:1px solid var(--line);border-radius:12px;margin:.75rem 0;overflow:hidden}.revision-area .unit[hidden]{display:none!important}.revision-area .unit summary{cursor:pointer;padding:1rem;display:flex;gap:.8rem;align-items:center;list-style:none}.revision-area .unit summary::-webkit-details-marker{display:none}.revision-area .unit summary:after{content:"＋";margin-left:auto;color:var(--accent);font-weight:800}.revision-area .unit[open] summary:after{content:"−"}.revision-area .content{padding:.2rem 1.15rem 1.15rem;border-top:1px solid var(--line)}.revision-area table{width:100%;border-collapse:collapse;margin:.7rem 0}.revision-area th,.revision-area td{border:1px solid var(--line);padding:.5rem;text-align:left;vertical-align:top}.revision-area th{background:var(--soft)}.revision-area .formula{font-family:ui-monospace,Consolas,monospace;background:#f4f7f5;padding:.4rem .6rem;border-radius:6px;display:block;overflow-wrap:anywhere}@media(max-width:620px){.unit-actions button{flex:1}.revision-heading button{width:100%}}
 </style></head><body>
 <header><div class="wrap" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap"><span class="brand course-brand">CP25C08 · ADVANCED SOFTWARE TESTING AND QUALITY ASSURANCE</span><nav aria-label="Course navigation"><a href="index.html">Course Home</a><a href="materials.html" aria-current="page">Learning Materials</a><a href="quiz.html">Formative Quizzes</a></nav></div></header>
 <main class="wrap"><p class="small">ADVANCED SOFTWARE TESTING AND QUALITY ASSURANCE</p><h1>Learning Materials</h1>
@@ -129,6 +129,7 @@ async function ensurePdfJs(){
  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
 async function openNotes(index){
+ closeRevision();
  viewer.hidden=false;document.getElementById('viewerTitle').textContent=unitTitles[index];statusEl.textContent='Loading notes…';pageInfo.textContent='';controls(false);viewer.scrollIntoView({behavior:'smooth',block:'start'});
  try{await ensurePdfJs();pdfDoc=await pdfjsLib.getDocument(pdfFiles[index]).promise;pageNum=1;scale=1.15;controls(true);await renderPage();}
  catch(err){pdfDoc=null;statusEl.textContent='Unable to open this PDF: '+err.message;pageInfo.textContent='Please check that the file is available in the materials folder.';}
@@ -152,6 +153,23 @@ document.getElementById('zoomOut').addEventListener('click',()=>{scale=Math.max(
 document.getElementById('full').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await viewer.requestFullscreen();else await document.exitFullscreen();}catch(e){statusEl.textContent='Full-screen mode is not available in this browser.';}});
 window.addEventListener('resize',()=>{if(pdfDoc)renderPage();});
 
-function openRevision(index){const area=document.getElementById("revisionArea");area.hidden=false;const panels=area.querySelectorAll("details.unit");panels.forEach((panel,i)=>{panel.hidden=i!==index;panel.open=i===index;});const title=panels[index].querySelector(".unit-name").textContent;document.getElementById("revisionTitle").textContent="Exam Revision – "+title;area.scrollIntoView({behavior:"smooth",block:"start"});}
+function openRevision(index){
+ const area=document.getElementById("revisionArea");
+ const viewer=document.getElementById("viewer");
+ // Keep the two learning views mutually exclusive.
+ viewer.hidden=true;
+ if(renderTask){try{renderTask.cancel();}catch(e){}}
+ pdfDoc=null;
+ controls(false);
+ area.hidden=false;
+ const panels=area.querySelectorAll("details.unit");
+ panels.forEach((panel,i)=>{
+  panel.hidden=i!==index;
+  panel.open=i===index;
+ });
+ const title=panels[index].querySelector(".unit-name").textContent;
+ document.getElementById("revisionTitle").textContent="Exam Revision – "+title;
+ area.scrollIntoView({behavior:"smooth",block:"start"});
+}
 function closeRevision(){const area=document.getElementById("revisionArea");area.hidden=true;area.querySelectorAll("details.unit").forEach(panel=>{panel.hidden=false;panel.open=false;});}
 </script></body></html>
