@@ -39,7 +39,7 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 </div>
 <div class="step" id="requirementPreview"><strong>Requirement:</strong> Age must be a whole number from 18 through 60, inclusive.</div>
 <div class="actions"><button class="primary" id="generateTests">Generate test cases</button><button id="resetDesign">Reset scenario</button></div>
-<div id="designOutput" aria-live="polite" class="result">Choose a scenario and generate test cases.</div>
+<div id="designOutput" aria-live="polite" class="result">Choose a scenario and generate test cases.</div><div class="step"><h3>Test Case Design · Predict and check</h3><p class="hint">Predict boundary and equivalence-partition outcomes. Five questions; 5 marks per correct first answer.</p><div id="designQuestions"></div><div class="actions"><button class="primary" id="designCheck" type="button">Check answers</button><button id="designRetry" type="button">Retry for practice</button></div><div class="result" id="designFeedback" aria-live="polite">Answer all five questions.</div></div>
 </section>
 <section class="panel" id="decision" role="tabpanel" aria-labelledby="tab-decision">
 <h2>Decision Table Generator</h2><p class="muted">Default scenario: a user can access a learning portal only when the account is active and the password is correct. A one-time password (OTP) is required when two-factor authentication (2FA) is enabled. Edit the condition labels and expected actions to adapt the exercise.</p>
@@ -61,7 +61,7 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 </div>
 <div class="actions"><button class="primary" id="evaluateDecision">Evaluate combination</button><button id="showRules">Generate and minimise rules</button><button id="generateDecisionTests">Generate test cases</button><button id="resetDecision">Reset</button></div>
 <div id="decisionOutput" aria-live="polite" class="result">Select conditions and evaluate the rule.</div>
-<div id="rulesOutput" aria-live="polite"></div><div id="decisionTestsOutput" aria-live="polite"></div>
+<div id="rulesOutput" aria-live="polite"></div><div id="decisionTestsOutput" aria-live="polite"></div><div class="step"><h3>Decision Table · Predict and check</h3><p class="hint">Predict access outcomes for authentication combinations. Five questions; 5 marks per correct first answer.</p><div id="decisionQuestions"></div><div class="actions"><button class="primary" id="decisionCheck" type="button">Check answers</button><button id="decisionRetry" type="button">Retry for practice</button></div><div class="result" id="decisionFeedback" aria-live="polite">Answer all five questions.</div></div>
 </section>
 <section class="panel" id="state" role="tabpanel" aria-labelledby="tab-state">
 <h2>State Transition Activity</h2><p class="muted">Explore the ATM session model, track PIN attempts and test valid and invalid events. Three incorrect PIN attempts retain the card. A correct PIN moves the session to PIN Verified.</p>
@@ -80,7 +80,7 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <p><strong>Incorrect PIN attempts:</strong> <span id="pinAttempts" class="pill">0 of 3</span></p>
 <div class="actions"><button class="primary" id="checkTransition">Check transition</button><button id="challengeTransition">Give me an invalid-transition challenge</button><button id="resetState">Reset scenario</button></div>
 <div id="stateOutput" aria-live="polite" class="result">Choose a current state and event to validate a transition.</div>
-<div id="challengeOutput" aria-live="polite" class="step">Challenge: request a challenge to practise identifying an undefined transition.</div>
+<div id="challengeOutput" aria-live="polite" class="step">Challenge: request a challenge to practise identifying an undefined transition.</div><div class="step"><h3>State Transition · Predict and check</h3><p class="hint">Predict valid transitions and resulting ATM states. Five questions; 5 marks per correct first answer.</p><div id="stateQuestions"></div><div class="actions"><button class="primary" id="stateCheck" type="button">Check answers</button><button id="stateRetry" type="button">Retry for practice</button></div><div class="result" id="stateFeedback" aria-live="polite">Answer all five questions.</div></div>
 </section>
 <section class="panel" id="quality" role="tabpanel" aria-labelledby="tab-quality">
 <h2>Defect Reporting and Test Execution</h2>
@@ -114,11 +114,11 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <div class="actions"><button class="primary" id="addDefect">Log defect</button><button id="clearDefects">Clear defect log</button></div>
 <div id="defectFeedback" class="result" aria-live="polite">No defects logged yet.</div>
 <div class="tablewrap"><table><thead><tr><th>Defect ID</th><th>Title / module</th><th>Severity</th><th>Priority</th><th>Status</th><th>Reproduction details</th></tr></thead><tbody id="defectRows"><tr><td colspan="6">No defects logged yet.</td></tr></tbody></table></div>
-<div class="step"><strong>Remember:</strong> Severity describes the impact of a defect on the system or user. Priority describes how urgently it should be fixed. A high-severity defect is not automatically the highest-priority item in every project context.</div>
+<div class="step"><strong>Remember:</strong> Severity describes the impact of a defect on the system or user. Priority describes how urgently it should be fixed. A high-severity defect is not automatically the highest-priority item in every project context.</div><div class="step"><h3>Defect Reporting & Execution · Predict and check</h3><p class="hint">Predict execution outcomes and classify defects. Five questions; 5 marks per correct first answer.</p><div id="qualityQuestions"></div><div class="actions"><button class="primary" id="qualityCheck" type="button">Check answers</button><button id="qualityRetry" type="button">Retry for practice</button></div><div class="result" id="qualityFeedback" aria-live="polite">Answer all five questions.</div></div>
 </section>
 <section class="panel" id="assessment" role="tabpanel" aria-labelledby="tab-assessment">
 <h2>Student Assessment and Performance Dashboard</h2>
-<p class="muted">Use this dashboard to review participation and assess practical understanding across the four Interactive Testing Lab activities. Enter marks based on demonstrated work. The dashboard calculates totals and provides a feedback summary. It is a classroom assessment aid, not an automatically graded student record.</p>
+<p class="muted">This dashboard automatically calculates marks from demonstrated answers in the four activity prediction checks. Faculty should review the evidence before formal use.</p>
 <h3>Student details</h3>
 <div class="grid">
 <div class="field"><label for="studentName">Student name (optional)</label><input id="studentName" maxlength="80" placeholder="Enter student name"></div>
@@ -134,12 +134,12 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 </div>
 <div id="completionSummary" class="result" aria-live="polite">0 of 4 activities completed (0%).</div>
 <h3>Practical assessment rubric</h3>
-<p class="hint">Enter a score from 0 to 25 for each criterion. The suggested total is 100 marks; faculty may adapt the scoring before using this dashboard for formal assessment.</p>
+<p class="hint">Marks are calculated from five prediction questions per activity. Each correct first attempt earns 5 marks, up to 25 marks per activity.</p>
 <div class="tablewrap"><table><thead><tr><th>Assessment criterion</th><th>Evidence to assess</th><th>Marks (0–25)</th></tr></thead><tbody>
-<tr><td>Test case design</td><td>Correct application of BVA / EP and meaningful test data</td><td><input id="markDesign" type="number" min="0" max="25" step="1" value="0" aria-label="Test case design marks out of 25"></td></tr>
-<tr><td>Decision table</td><td>Correct conditions, rule interpretation, minimisation and coverage</td><td><input id="markDecision" type="number" min="0" max="25" step="1" value="0" aria-label="Decision table marks out of 25"></td></tr>
-<tr><td>State transition</td><td>Correct states, events, valid / invalid transitions and PIN attempts</td><td><input id="markState" type="number" min="0" max="25" step="1" value="0" aria-label="State transition marks out of 25"></td></tr>
-<tr><td>Defect reporting and execution</td><td>Clear reproduction steps, severity / priority and test result recording</td><td><input id="markQuality" type="number" min="0" max="25" step="1" value="0" aria-label="Defect reporting and test execution marks out of 25"></td></tr>
+<tr><td>Test case design</td><td>Correct application of BVA / EP and meaningful test data</td><td><output id="markDesign" aria-label="Test case design automatically calculated marks">0</output></td></tr>
+<tr><td>Decision table</td><td>Correct conditions, rule interpretation, minimisation and coverage</td><td><output id="markDecision" aria-label="Decision table automatically calculated marks">0</output></td></tr>
+<tr><td>State transition</td><td>Correct states, events, valid / invalid transitions and PIN attempts</td><td><output id="markState" aria-label="State transition automatically calculated marks">0</output></td></tr>
+<tr><td>Defect reporting and execution</td><td>Clear reproduction steps, severity / priority and test result recording</td><td><output id="markQuality" aria-label="Defect reporting and test execution automatically calculated marks">0</output></td></tr>
 </tbody></table></div>
 <div class="actions"><button class="primary" id="calculateAssessment">Calculate performance</button><button id="resetAssessment">Reset assessment</button></div>
 <div id="assessmentFeedback" class="result" aria-live="polite">Enter marks and calculate to view the performance summary.</div>
@@ -289,6 +289,19 @@ $('addDefect').addEventListener('click',()=>{
 $('clearDefects').addEventListener('click',()=>{defectRecords.length=0;renderDefects();$('defectFeedback').textContent='Defect log cleared.';});
 renderExecutionRecords();renderDefects();
 
+
+const predictionBanks={
+design:[['For range 18–60, expected result for 17?',['Accept','Reject','Review'],'Reject'],['For range 18–60, expected result for 18?',['Reject','Accept','Review'],'Accept'],['For range 18–60, expected result for 61?',['Accept','Reject','Review'],'Reject'],['Which set checks both boundaries and neighbours?',['18, 60','17, 18, 19, 59, 60, 61','0, 30, 100'],'17, 18, 19, 59, 60, 61'],['For range 18–60, value 35 belongs to which partition?',['Valid','Below minimum','Above maximum'],'Valid']],
+decision:[['Inactive account with otherwise valid credentials?',['Grant access','Deny access','Retry OTP'],'Deny access'],['Active account but incorrect password?',['Grant access','Deny access','Ignore password'],'Deny access'],['2FA enabled and OTP invalid?',['Grant access','Deny access','Skip OTP'],'Deny access'],['2FA disabled, account active and password correct?',['Deny access','Grant access','Block account'],'Grant access'],['When 2FA is disabled, OTP is which condition?',['Always decisive','Don’t-care','Account status'],'Don’t-care']],
+state:[['Card Inserted + correct PIN leads to?',['PIN Verified','Card Retained','Cash Dispensed'],'PIN Verified'],['PIN Verified + select transaction leads to?',['Card Ejected','Transaction Selected','Card Retained'],'Transaction Selected'],['Transaction Selected + dispense cash leads to?',['Cash Dispensed','PIN Verified','Card Inserted'],'Cash Dispensed'],['Card Ejected + select transaction is?',['Valid','Invalid / undefined','Valid with OTP'],'Invalid / undefined'],['After three incorrect PIN attempts?',['PIN Verified','Card Retained','Transaction Selected'],'Card Retained']],
+quality:[['Actual result matches expected result. Status?',['Pass','Fail','Blocked'],'Pass'],['Test cannot run because a required service is unavailable. Status?',['Pass','Fail','Blocked'],'Blocked'],['Complete loss of a critical function suggests what severity?',['Low','Critical','Cosmetic'],'Critical'],['Severity describes what?',['Urgency','Impact','Reporter'],'Impact'],['A useful defect report includes?',['Title only','Steps, expected and actual behaviour','Priority only'],'Steps, expected and actual behaviour']]};
+const predictionScores={design:0,decision:0,state:0,quality:0};
+const predictionSubmitted={design:false,decision:false,state:false,quality:false};
+function renderPrediction(k){$(k+'Questions').innerHTML=predictionBanks[k].map((q,i)=>'<div class="field"><label for="'+k+'Ans'+i+'">'+(i+1)+'. '+esc(q[0])+'</label><select id="'+k+'Ans'+i+'"><option value="">Choose prediction</option>'+q[1].map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></div>').join('');$(k+'Check').disabled=false;$(k+'Feedback').textContent='Answer all five questions, then check.';predictionSubmitted[k]=false;}
+function syncPredictionScores(){const ids={design:'markDesign',decision:'markDecision',state:'markState',quality:'markQuality'};Object.entries(ids).forEach(([k,id])=>$(id).textContent=predictionScores[k]);const done={design:'doneDesign',decision:'doneDecision',state:'doneState',quality:'doneQuality'};Object.entries(done).forEach(([k,id])=>$(id).checked=predictionSubmitted[k]);renderCompletion();}
+function checkPrediction(k){if(predictionSubmitted[k])return;const answers=predictionBanks[k].map((q,i)=>$(k+'Ans'+i).value);if(answers.some(x=>!x)){$(k+'Feedback').className='result error';$(k+'Feedback').textContent='Answer all five questions before checking.';return;}let score=0;const review=predictionBanks[k].map((q,i)=>{const ok=answers[i]===q[2];if(ok)score++;return '<li>Q'+(i+1)+': '+(ok?'Correct':'Expected: '+esc(q[2]))+'</li>';}).join('');predictionScores[k]=score*5;predictionSubmitted[k]=true;$(k+'Feedback').className='result';$(k+'Feedback').innerHTML='<strong>First-attempt score: '+predictionScores[k]+' / 25</strong><ol>'+review+'</ol><p>Retry is available for practice; the recorded mark remains based on this first checked attempt.</p>';$(k+'Check').disabled=true;syncPredictionScores();}
+['design','decision','state','quality'].forEach(k=>{renderPrediction(k);$(k+'Check').addEventListener('click',()=>checkPrediction(k));$(k+'Retry').addEventListener('click',()=>renderPrediction(k));});
+
 const completionIds=['doneDesign','doneDecision','doneState','doneQuality'];
 function renderCompletion(){
  const count=completionIds.filter(id=>$(id).checked).length;
@@ -297,10 +310,10 @@ function renderCompletion(){
 completionIds.forEach(id=>$(id).addEventListener('change',renderCompletion));
 function calculateAssessment(){
  const ids=['markDesign','markDecision','markState','markQuality'];
- const values=ids.map(id=>$(id).value.trim()===''?NaN:Number($(id).value));
- if(values.some(v=>!Number.isInteger(v)||v<0||v>25)){
+ const values=ids.map(id=>Number($(id).textContent));
+ if(Object.values(predictionSubmitted).some(done=>!done)){
   $('assessmentFeedback').className='result error';
-  $('assessmentFeedback').textContent='Enter a whole-number mark from 0 to 25 for every criterion.';
+  $('assessmentFeedback').textContent='Complete and check all four prediction quizzes before calculating performance.';
   $('assessmentMetrics').innerHTML='';
   return;
  }
@@ -317,7 +330,7 @@ $('calculateAssessment').addEventListener('click',calculateAssessment);
 $('resetAssessment').addEventListener('click',()=>{
  $('studentName').value='';$('studentClass').value='';
  completionIds.forEach(id=>$(id).checked=false);
- ['markDesign','markDecision','markState','markQuality'].forEach(id=>$(id).value=0);
+ ['design','decision','state','quality'].forEach(k=>{predictionScores[k]=0;predictionSubmitted[k]=false;renderPrediction(k);});syncPredictionScores();
  $('facultyFeedback').value='';$('studentReflection').value='';
  $('assessmentFeedback').className='result';$('assessmentFeedback').textContent='Enter marks and calculate to view the performance summary.';
  $('assessmentMetrics').innerHTML='';renderCompletion();
