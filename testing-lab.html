@@ -40,26 +40,45 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <div id="designOutput" aria-live="polite" class="result">Choose a scenario and generate test cases.</div>
 </section>
 <section class="panel" id="decision" role="tabpanel" aria-labelledby="tab-decision">
-<h2>Decision Table Generator</h2><p class="muted">Scenario: a user can access a learning portal only when the account is active and the password is correct. A one-time password (OTP) is required when two-factor authentication (2FA) is enabled.</p>
+<h2>Decision Table Generator</h2><p class="muted">Default scenario: a user can access a learning portal only when the account is active and the password is correct. A one-time password (OTP) is required when two-factor authentication (2FA) is enabled. Edit the condition labels and expected actions to adapt the exercise.</p>
+<h3>Configure the decision table</h3>
+<div class="grid">
+<div class="field"><label for="condAccount">Condition 1 label</label><input id="condAccount" value="Account status" maxlength="45"></div>
+<div class="field"><label for="condPassword">Condition 2 label</label><input id="condPassword" value="Password" maxlength="45"></div>
+<div class="field"><label for="condTwofa">Condition 3 label</label><input id="condTwofa" value="2FA setting" maxlength="45"></div>
+<div class="field"><label for="condOtp">Condition 4 label</label><input id="condOtp" value="OTP result" maxlength="45"></div>
+<div class="field"><label for="grantLabel">Positive outcome</label><input id="grantLabel" value="Grant access" maxlength="45"></div>
+<div class="field"><label for="denyLabel">Negative outcome</label><input id="denyLabel" value="Deny access" maxlength="45"></div>
+</div>
+<h3>Evaluate a selected combination</h3>
 <div class="grid">
 <div class="field"><label for="account">Account status</label><select id="account"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
 <div class="field"><label for="password">Password</label><select id="password"><option value="correct">Correct</option><option value="incorrect">Incorrect</option></select></div>
 <div class="field"><label for="twofa">2FA setting</label><select id="twofa"><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select></div>
 <div class="field"><label for="otp">OTP result</label><select id="otp"><option value="valid">Valid</option><option value="invalid">Invalid</option><option value="not-entered">Not entered</option></select></div>
 </div>
-<div class="actions"><button class="primary" id="evaluateDecision">Evaluate this rule</button><button id="showRules">Show all decision rules</button><button id="resetDecision">Reset</button></div>
+<div class="actions"><button class="primary" id="evaluateDecision">Evaluate combination</button><button id="showRules">Generate and minimise rules</button><button id="generateDecisionTests">Generate test cases</button><button id="resetDecision">Reset</button></div>
 <div id="decisionOutput" aria-live="polite" class="result">Select conditions and evaluate the rule.</div>
-<div id="rulesOutput" aria-live="polite"></div>
+<div id="rulesOutput" aria-live="polite"></div><div id="decisionTestsOutput" aria-live="polite"></div>
 </section>
 <section class="panel" id="state" role="tabpanel" aria-labelledby="tab-state">
-<h2>State Transition Activity</h2><p class="muted">Model a simplified ATM card session. Valid transitions are: Card Inserted → PIN Verified (correct PIN); Card Inserted → Card Retained (three incorrect PIN attempts); PIN Verified → Transaction Selected; Transaction Selected → Cash Dispensed; Cash Dispensed → Card Ejected.</p>
+<h2>State Transition Activity</h2><p class="muted">Explore the ATM session model, track PIN attempts and test valid and invalid events. Three incorrect PIN attempts retain the card. A correct PIN moves the session to PIN Verified.</p>
+<h3>ATM state diagram</h3>
+<div class="tablewrap"><svg viewBox="0 0 760 300" role="img" aria-label="ATM state transition diagram from Card Inserted through PIN Verified, Transaction Selected, Cash Dispensed and Card Ejected; three incorrect PIN attempts lead to Card Retained." style="width:100%;min-width:600px;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px">
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="var(--accent)"/></marker></defs>
+<g fill="var(--accentbg)" stroke="var(--accent)" stroke-width="2"><rect x="15" y="105" width="112" height="48" rx="9"/><rect x="165" y="105" width="112" height="48" rx="9"/><rect x="315" y="105" width="132" height="48" rx="9"/><rect x="485" y="105" width="112" height="48" rx="9"/><rect x="635" y="105" width="112" height="48" rx="9"/><rect x="165" y="220" width="112" height="48" rx="9"/></g>
+<g fill="var(--ink)" font-size="12" text-anchor="middle"><text x="71" y="133">Card Inserted</text><text x="221" y="133">PIN Verified</text><text x="381" y="133">Transaction</text><text x="381" y="147">Selected</text><text x="541" y="133">Cash Dispensed</text><text x="691" y="133">Card Ejected</text><text x="221" y="248">Card Retained</text></g>
+<g stroke="var(--accent)" stroke-width="2" fill="none" marker-end="url(#arr)"><path d="M127 129 H165"/><path d="M277 129 H315"/><path d="M447 129 H485"/><path d="M597 129 H635"/><path d="M71 153 V244 H165"/></g>
+<g fill="var(--muted)" font-size="11" text-anchor="middle"><text x="146" y="117">Correct PIN</text><text x="221" y="202">3 wrong PIN attempts</text><text x="296" y="117">Select transaction</text><text x="466" y="117">Dispense cash</text><text x="616" y="117">Finish</text></g>
+</svg></div>
 <div class="grid">
 <div class="field"><label for="currentState">Current state</label><select id="currentState"><option>Card Inserted</option><option>PIN Verified</option><option>Transaction Selected</option><option>Cash Dispensed</option><option>Card Ejected</option><option>Card Retained</option></select></div>
-<div class="field"><label for="event">Event</label><select id="event"><option value="correct-pin">Correct PIN</option><option value="wrong-pin">Incorrect PIN (third attempt)</option><option value="select-transaction">Select transaction</option><option value="dispense-cash">Dispense cash</option><option value="finish">Finish transaction</option><option value="cancel">Cancel / unsupported event</option></select></div>
+<div class="field"><label for="event">Event</label><select id="event"><option value="correct-pin">Correct PIN</option><option value="wrong-pin">Incorrect PIN</option><option value="select-transaction">Select transaction</option><option value="dispense-cash">Dispense cash</option><option value="finish">Finish transaction</option><option value="cancel">Cancel / unsupported event</option></select></div>
 </div>
-<div class="actions"><button class="primary" id="checkTransition">Check transition</button><button id="resetState">Reset scenario</button></div>
+<p><strong>Incorrect PIN attempts:</strong> <span id="pinAttempts" class="pill">0 of 3</span></p>
+<div class="actions"><button class="primary" id="checkTransition">Check transition</button><button id="challengeTransition">Give me an invalid-transition challenge</button><button id="resetState">Reset scenario</button></div>
 <div id="stateOutput" aria-live="polite" class="result">Choose a current state and event to validate a transition.</div>
-<div class="step"><strong>Try these:</strong> Card Inserted + Correct PIN (valid); PIN Verified + Dispense cash (invalid in this model); Transaction Selected + Dispense cash (valid).</div>
+<div id="challengeOutput" aria-live="polite" class="step">Challenge: request a challenge to practise identifying an undefined transition.</div>
 </section>
 <footer><a href="index.html">← Return to Course Home</a> · CP25C08 Advanced Software Testing and Quality Assurance</footer>
 </main>
@@ -102,31 +121,73 @@ $('resetDesign').addEventListener('click',()=>{
 updateRequirement();
 function decision(){
  const a=$('account').value,p=$('password').value,t=$('twofa').value,o=$('otp').value;
- if(a!=='active')return {access:'Deny access',reason:'The account is inactive; authentication cannot proceed.'};
- if(p!=='correct')return {access:'Deny access',reason:'The password is incorrect.'};
- if(t==='enabled'&&o!=='valid')return {access:'Deny access',reason:o==='not-entered'?'A valid OTP is required but has not been entered.':'The OTP is invalid.'};
- return {access:'Grant access',reason:t==='enabled'?'Account and password are valid, and OTP verification succeeded.':'Account and password are valid; 2FA is disabled.'};
+ if(a!=='active')return {access:'deny',reason:'The account is inactive; authentication cannot proceed.'};
+ if(p!=='correct')return {access:'deny',reason:'The password is incorrect.'};
+ if(t==='enabled'&&o!=='valid')return {access:'deny',reason:o==='not-entered'?'A valid OTP is required but has not been entered.':'The OTP is invalid.'};
+ return {access:'grant',reason:t==='enabled'?'Account and password are valid, and OTP verification succeeded.':'Account and password are valid; 2FA is disabled.'};
 }
-$('evaluateDecision').addEventListener('click',()=>{const r=decision();$('decisionOutput').className='result'+(r.access==='Grant access'?'':' error');$('decisionOutput').innerHTML='<strong>'+r.access+'</strong><p>'+r.reason+'</p>';});
-$('showRules').addEventListener('click',()=>{
- const rules=[];['active','inactive'].forEach(a=>['correct','incorrect'].forEach(p=>['enabled','disabled'].forEach(t=>['valid','invalid','not-entered'].forEach(o=>{const r=decisionFor(a,p,t,o);rules.push({a,p,t,o,...r});}))));
- $('rulesOutput').innerHTML='<h3>Decision rule coverage (24 combinations)</h3><p class="hint">The table lists every combination of the four conditions. Several combinations produce the same outcome and can be consolidated during test design.</p><div class="tablewrap"><table><thead><tr><th>Rule</th><th>Account</th><th>Password</th><th>2FA</th><th>OTP</th><th>Expected action</th></tr></thead><tbody>'+rules.map((r,i)=>'<tr><td>R'+(i+1)+'</td><td>'+r.a+'</td><td>'+r.p+'</td><td>'+r.t+'</td><td>'+r.o+'</td><td>'+r.access+'</td></tr>').join('')+'</tbody></table></div>';
+const decisionDomains=[['active','inactive'],['correct','incorrect'],['enabled','disabled'],['valid','invalid','not-entered']];
+const decisionNames=()=>[$('condAccount').value.trim()||'Condition 1',$('condPassword').value.trim()||'Condition 2',$('condTwofa').value.trim()||'Condition 3',$('condOtp').value.trim()||'Condition 4'];
+const decisionLabels=()=>({grant:$('grantLabel').value.trim()||'Grant access',deny:$('denyLabel').value.trim()||'Deny access'});
+const outcomeFor=(a,p,t,o)=>{if(a!=='active'||p!=='correct'||(t==='enabled'&&o!=='valid'))return 'deny';return 'grant';};
+const allDecisionCombos=()=>decisionDomains[0].flatMap(a=>decisionDomains[1].flatMap(p=>decisionDomains[2].flatMap(t=>decisionDomains[3].map(o=>[a,p,t,o]))));
+function compactDecisionRules(){
+ const rules=[
+ {v:['inactive','*','*','*'],out:'deny',why:'Inactive account always blocks access'},
+ {v:['active','incorrect','*','*'],out:'deny',why:'Incorrect password blocks access'},
+ {v:['active','correct','enabled','invalid'],out:'deny',why:'Invalid OTP blocks access when 2FA is enabled'},
+ {v:['active','correct','enabled','not-entered'],out:'deny',why:'Missing OTP blocks access when 2FA is enabled'},
+ {v:['active','correct','enabled','valid'],out:'grant',why:'All enabled authentication checks pass'},
+ {v:['active','correct','disabled','*'],out:'grant',why:'2FA is disabled; account and password checks pass'}
+ ];
+ return rules;
+}
+function renderDecisionRules(){
+ const names=decisionNames(),labels=decisionLabels(),rules=compactDecisionRules(),combos=allDecisionCombos();
+ const covered=new Set();
+ rules.forEach((r,ri)=>combos.forEach((c,i)=>{if(r.v.every((x,j)=>x==='*'||x===c[j]))covered.add(i);}));
+ $('rulesOutput').innerHTML='<h3>Generated and minimised decision rules</h3><p class="hint">The original decision space contains 2 × 2 × 2 × 3 = 24 combinations. A “–” is a don’t-care condition: its value does not affect the rule outcome. Equivalent outcomes have been consolidated into six readable rules.</p><div class="tablewrap"><table><thead><tr><th>Rule</th>'+names.map(n=>'<th>'+esc(n)+'</th>').join('')+'<th>Expected action</th><th>Rule meaning</th></tr></thead><tbody>'+rules.map((r,i)=>'<tr><td>R'+(i+1)+'</td>'+r.v.map(v=>'<td>'+(v==='*'?'–':esc(v))+'</td>').join('')+'<td><strong>'+esc(labels[r.out])+'</strong></td><td>'+r.why+'</td></tr>').join('')+'</tbody></table></div><p><strong>Decision table coverage:</strong> '+covered.size+' / '+combos.length+' combinations = '+Math.round(covered.size/combos.length*100)+'%. <span class="pill">Complete rule coverage</span></p><p class="hint">The OTP condition is redundant (don’t care) when 2FA is disabled, and also when an earlier condition already determines denial.</p>';
+ return {rules,combos,covered};
+}
+$('evaluateDecision').addEventListener('click',()=>{const r=decision(),labels=decisionLabels();$('decisionOutput').className='result'+(r.access==='grant'?'':' error');$('decisionOutput').innerHTML='<strong>'+esc(labels[r.access])+'</strong><p>'+r.reason+'</p>';});
+$('showRules').addEventListener('click',renderDecisionRules);
+$('generateDecisionTests').addEventListener('click',()=>{
+ const {rules,combos,covered}=renderDecisionRules(),names=decisionNames(),labels=decisionLabels();
+ const tests=rules.map((r,i)=>{const vals=r.v.map((v,j)=>v==='*'?decisionDomains[j][0]:v);return {rule:'R'+(i+1),vals,out:r.out};});
+ $('decisionTestsOutput').innerHTML='<h3>Test cases generated from minimised rules</h3><p class="hint">One representative test is generated for each rule. Together, these tests exercise all six rule conditions and the complete set of 24 combinations represented by the rules.</p><div class="tablewrap"><table><thead><tr><th>Test ID</th><th>Rule</th>'+names.map(n=>'<th>'+esc(n)+'</th>').join('')+'<th>Expected action</th></tr></thead><tbody>'+tests.map((t,i)=>'<tr><td>DT-'+String(i+1).padStart(2,'0')+'</td><td>'+t.rule+'</td>'+t.vals.map(v=>'<td>'+esc(v)+'</td>').join('')+'<td>'+esc(labels[t.out])+'</td></tr>').join('')+'</tbody></table></div><p><strong>Rule-space coverage:</strong> '+covered.size+' of '+combos.length+' combinations ('+Math.round(covered.size/combos.length*100)+'%).</p>';
 });
-function decisionFor(a,p,t,o){if(a!=='active')return{access:'Deny'};if(p!=='correct')return{access:'Deny'};if(t==='enabled'&&o!=='valid')return{access:'Deny'};return{access:'Grant'};}
-$('resetDecision').addEventListener('click',()=>{$('account').value='active';$('password').value='correct';$('twofa').value='enabled';$('otp').value='valid';$('decisionOutput').className='result';$('decisionOutput').textContent='Select conditions and evaluate the rule.';$('rulesOutput').innerHTML='';});
-const transitions={
- 'Card Inserted|correct-pin':'PIN Verified',
- 'Card Inserted|wrong-pin':'Card Retained',
- 'PIN Verified|select-transaction':'Transaction Selected',
- 'Transaction Selected|dispense-cash':'Cash Dispensed',
- 'Cash Dispensed|finish':'Card Ejected'
-};
+$('resetDecision').addEventListener('click',()=>{
+ $('condAccount').value='Account status';$('condPassword').value='Password';$('condTwofa').value='2FA setting';$('condOtp').value='OTP result';$('grantLabel').value='Grant access';$('denyLabel').value='Deny access';
+ $('account').value='active';$('password').value='correct';$('twofa').value='enabled';$('otp').value='valid';
+ $('decisionOutput').className='result';$('decisionOutput').textContent='Select conditions and evaluate the rule.';$('rulesOutput').innerHTML='';$('decisionTestsOutput').innerHTML='';
+});
+let pinAttempts=0;
+const transitions={'Card Inserted|correct-pin':'PIN Verified','PIN Verified|select-transaction':'Transaction Selected','Transaction Selected|dispense-cash':'Cash Dispensed','Cash Dispensed|finish':'Card Ejected'};
+function updateAttempts(){$('pinAttempts').textContent=pinAttempts+' of 3';}
 $('checkTransition').addEventListener('click',()=>{
- const from=$('currentState').value,event=$('event').value,to=transitions[from+'|'+event];
+ const from=$('currentState').value,event=$('event').value;
+ if(from==='Card Inserted'&&event==='wrong-pin'){
+  pinAttempts=Math.min(3,pinAttempts+1);updateAttempts();
+  if(pinAttempts===3){$('stateOutput').className='result';$('stateOutput').innerHTML='<strong>Valid transition</strong><p>Three incorrect PIN attempts → <strong>Card Retained</strong>.</p><p>The ATM retains the card after the third unsuccessful attempt.</p>';$('currentState').value='Card Retained';}
+  else{$('stateOutput').className='result error';$('stateOutput').innerHTML='<strong>PIN rejected — attempt '+pinAttempts+' of 3</strong><p>The session remains in Card Inserted. '+(3-pinAttempts)+' attempt(s) remain before the card is retained.</p>';}
+  return;
+ }
+ const to=transitions[from+'|'+event];
  $('stateOutput').className='result'+(to?'':' error');
- $('stateOutput').innerHTML=to?'<strong>Valid transition</strong><p>'+esc(from)+' → <strong>'+esc(to)+'</strong></p><p>The selected event is allowed from the current state in this simplified model.</p>':'<strong>Invalid / undefined transition</strong><p>No transition is defined for <strong>'+esc(from)+'</strong> with this event.</p><p>Review the state model and decide whether the event should be rejected or whether a transition is missing from the specification.</p>';
+ $('stateOutput').innerHTML=to?'<strong>Valid transition</strong><p>'+esc(from)+' → <strong>'+esc(to)+'</strong></p><p>The selected event is allowed from the current state in this simplified model.</p>':'<strong>Invalid / undefined transition</strong><p>No transition is defined for <strong>'+esc(from)+'</strong> with this event.</p><p>Explain why this event is not permitted, or identify a missing transition in the specification.</p>';
+ if(to){$('currentState').value=to;if(to==='PIN Verified')pinAttempts=0;updateAttempts();}
 });
-$('resetState').addEventListener('click',()=>{$('currentState').value='Card Inserted';$('event').value='correct-pin';$('stateOutput').className='result';$('stateOutput').textContent='Choose a current state and event to validate a transition.';});
+$('challengeTransition').addEventListener('click',()=>{
+ const challenges=[['PIN Verified','dispense-cash','Cash Dispensed'],['Card Ejected','select-transaction','Transaction Selected'],['Card Retained','correct-pin','PIN Verified'],['Transaction Selected','correct-pin','PIN Verified']];
+ const c=challenges[Math.floor(Math.random()*challenges.length)];
+ $('currentState').value=c[0];$('event').value=c[1];
+ $('challengeOutput').innerHTML='<strong>Challenge:</strong> Is “'+esc(c[1].replaceAll('-',' '))+'” valid from <strong>'+esc(c[0])+'</strong>? Predict the result, then select “Check transition”.';
+});
+$('resetState').addEventListener('click',()=>{
+ pinAttempts=0;updateAttempts();$('currentState').value='Card Inserted';$('event').value='correct-pin';
+ $('stateOutput').className='result';$('stateOutput').textContent='Choose a current state and event to validate a transition.';
+ $('challengeOutput').textContent='Challenge: request a challenge to practise identifying an undefined transition.';
+});
 </script>
 </body>
 </html>
