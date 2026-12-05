@@ -26,15 +26,18 @@ header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65re
 <button role="tab" id="tab-state" aria-controls="state" aria-selected="false">3. State Transition</button>
 </div>
 <section class="panel active" id="design" role="tabpanel" aria-labelledby="tab-design">
-<h2>Test Case Design Simulator</h2><p class="muted">Explore equivalence partitioning and boundary value analysis using a sample age-entry field. The sample requirement is: accept whole-number ages from 18 through 60 inclusive.</p>
+<h2>Test Case Design Simulator</h2><p class="muted">Practise Equivalence Partitioning (EP) and Boundary Value Analysis (BVA). Choose a ready-made requirement or define your own numeric range, then generate test cases and evaluate a sample input.</p>
 <div class="grid">
+<div class="field"><label for="designPreset">Practice scenario</label><select id="designPreset"><option value="age">Age eligibility (18–60)</option><option value="marks">Assessment marks (0–100)</option><option value="password">Password length (8–16)</option><option value="custom">Custom numeric requirement</option></select></div>
+<div class="field"><label for="fieldName">Field / requirement name</label><input id="fieldName" type="text" value="Age" maxlength="40"></div>
 <div class="field"><label for="technique">Design technique</label><select id="technique"><option value="boundary">Boundary Value Analysis</option><option value="equivalence">Equivalence Partitioning</option></select></div>
-<div class="field"><label for="minAge">Minimum valid age</label><input id="minAge" type="number" value="18"></div>
-<div class="field"><label for="maxAge">Maximum valid age</label><input id="maxAge" type="number" value="60"></div>
-<div class="field"><label for="sampleAge">Try an input value</label><input id="sampleAge" type="number" value="17"></div>
+<div class="field"><label for="minAge">Minimum valid value</label><input id="minAge" type="number" value="18" step="1"></div>
+<div class="field"><label for="maxAge">Maximum valid value</label><input id="maxAge" type="number" value="60" step="1"></div>
+<div class="field"><label for="sampleAge">Try an input value</label><input id="sampleAge" type="number" value="17" step="any"></div>
 </div>
-<div class="actions"><button class="primary" id="generateTests">Generate test ideas</button><button id="resetDesign">Reset</button></div>
-<div id="designOutput" aria-live="polite" class="result">Choose a technique and generate test ideas.</div>
+<div class="step" id="requirementPreview"><strong>Requirement:</strong> Age must be a whole number from 18 through 60, inclusive.</div>
+<div class="actions"><button class="primary" id="generateTests">Generate test cases</button><button id="resetDesign">Reset scenario</button></div>
+<div id="designOutput" aria-live="polite" class="result">Choose a scenario and generate test cases.</div>
 </section>
 <section class="panel" id="decision" role="tabpanel" aria-labelledby="tab-decision">
 <h2>Decision Table Generator</h2><p class="muted">Scenario: a user can access a learning portal only when the account is active and the password is correct. A one-time password (OTP) is required when two-factor authentication (2FA) is enabled.</p>
@@ -66,21 +69,37 @@ tabs.forEach((tab,i)=>tab.addEventListener('click',()=>{tabs.forEach((t,j)=>{t.s
 document.getElementById('theme').addEventListener('click',()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';});
 const $=id=>document.getElementById(id);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const designPresets={age:{name:'Age',min:18,max:60,sample:17},marks:{name:'Assessment marks',min:0,max:100,sample:101},password:{name:'Password length',min:8,max:16,sample:7}};
+function updateRequirement(){
+ const name=$('fieldName').value.trim()||'Input',min=$('minAge').value,max=$('maxAge').value;
+ $('requirementPreview').innerHTML='<strong>Requirement:</strong> '+esc(name)+' must be a whole number from '+esc(min)+' through '+esc(max)+', inclusive.';
+}
+$('designPreset').addEventListener('change',()=>{
+ const preset=designPresets[$('designPreset').value];
+ if(preset){$('fieldName').value=preset.name;$('minAge').value=preset.min;$('maxAge').value=preset.max;$('sampleAge').value=preset.sample;}
+ updateRequirement();
+});
+['fieldName','minAge','maxAge'].forEach(id=>$(id).addEventListener('input',()=>{$('designPreset').value='custom';updateRequirement();}));
 $('generateTests').addEventListener('click',()=>{
- const min=Number($('minAge').value),max=Number($('maxAge').value),sample=$('sampleAge').value;
- if(!$('minAge').value||!$('maxAge').value||!Number.isInteger(min)||!Number.isInteger(max)||min>=max){$('designOutput').className='result error';$('designOutput').textContent='Enter whole-number limits with minimum less than maximum.';return;}
+ const min=Number($('minAge').value),max=Number($('maxAge').value),sample=$('sampleAge').value,name=$('fieldName').value.trim()||'Input';
+ if(!$('minAge').value||!$('maxAge').value||!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min>=max){$('designOutput').className='result error';$('designOutput').textContent='Enter whole-number limits, with the minimum less than the maximum.';return;}
  let rows=[];
  if($('technique').value==='boundary'){
   const vals=[min-1,min,min+1,max-1,max,max+1];
-  rows=vals.map((v,i)=>({value:v,expected:v>=min&&v<=max?'Accept':'Reject',why:['Just below minimum','At minimum','Just above minimum','Just below maximum','At maximum','Just above maximum'][i]}));
+  rows=vals.map((v,i)=>({value:v,expected:v>=min&&v<=max?'Accept':'Reject',why:['Below minimum boundary','At minimum boundary','Just above minimum boundary','Just below maximum boundary','At maximum boundary','Above maximum boundary'][i]}));
  }else{
-  rows=[{value:min-1,expected:'Reject',why:'Invalid partition: below minimum'},{value:min,expected:'Accept',why:'Valid partition: within range'},{value:max,expected:'Accept',why:'Valid partition: within range'},{value:max+1,expected:'Reject',why:'Invalid partition: above maximum'}];
+  rows=[{value:min-1,expected:'Reject',why:'Representative of the invalid partition below the minimum'},{value:min,expected:'Accept',why:'Representative of the valid partition'},{value:max,expected:'Accept',why:'Representative of the valid partition'},{value:max+1,expected:'Reject',why:'Representative of the invalid partition above the maximum'}];
  }
- const sampleText=sample!==''?'<p><strong>Your sample ('+esc(sample)+'):</strong> '+(Number.isInteger(Number(sample))&&Number(sample)>=min&&Number(sample)<=max?'Accept':'Reject')+'</p>':'';
+ const sampleValid=sample!==''&&Number.isFinite(Number(sample))&&Number.isInteger(Number(sample))&&Number(sample)>=min&&Number(sample)<=max;
+ const sampleText=sample!==''?'<p><strong>Sample evaluation — '+esc(name)+' = '+esc(sample)+':</strong> '+(sampleValid?'<strong>Accept</strong>':'<strong>Reject</strong>')+(Number.isInteger(Number(sample))?'':' (whole-number input required)')+'</p>':'<p class="hint">Enter a sample value above to evaluate it against the requirement.</p>';
  $('designOutput').className='result';
- $('designOutput').innerHTML='<p><strong>Generated test ideas</strong></p><div class="tablewrap"><table><thead><tr><th>Test input</th><th>Expected result</th><th>Reason</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.value+'</td><td>'+r.expected+'</td><td>'+r.why+'</td></tr>').join('')+'</tbody></table></div>'+sampleText+'<p class="hint">'+($('technique').value==='boundary'?'Boundary Value Analysis focuses on values at and immediately around the limits.':'Equivalence Partitioning groups inputs expected to behave similarly; representative values are selected from valid and invalid partitions.')+'</p>';
+ $('designOutput').innerHTML='<p><strong>'+rows.length+' generated test cases for '+esc(name)+'</strong></p><p class="hint">Requirement: valid whole-number values are from '+min+' to '+max+', inclusive.</p><div class="tablewrap"><table><thead><tr><th>Test case</th><th>Input</th><th>Expected result</th><th>Test basis</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td>TC-'+String(i+1).padStart(2,'0')+'</td><td>'+r.value+'</td><td>'+r.expected+'</td><td>'+r.why+'</td></tr>').join('')+'</tbody></table></div>'+sampleText+'<p class="hint">'+($('technique').value==='boundary'?'BVA checks values immediately below, at and immediately above each limit.':'EP divides the input domain into valid and invalid groups; representative values are selected from each group. The two valid representatives show the inclusive endpoints.')+'</p>';
 });
-$('resetDesign').addEventListener('click',()=>{$('technique').value='boundary';$('minAge').value=18;$('maxAge').value=60;$('sampleAge').value=17;$('designOutput').className='result';$('designOutput').textContent='Choose a technique and generate test ideas.';});
+$('resetDesign').addEventListener('click',()=>{
+ $('designPreset').value='age';$('fieldName').value='Age';$('technique').value='boundary';$('minAge').value=18;$('maxAge').value=60;$('sampleAge').value=17;updateRequirement();
+ $('designOutput').className='result';$('designOutput').textContent='Choose a scenario and generate test cases.';
+});
+updateRequirement();
 function decision(){
  const a=$('account').value,p=$('password').value,t=$('twofa').value,o=$('otp').value;
  if(a!=='active')return {access:'Deny access',reason:'The account is inactive; authentication cannot proceed.'};
