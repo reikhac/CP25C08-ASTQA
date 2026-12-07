@@ -33,18 +33,28 @@ $('submitFile').onclick=()=>{const file=$('sFile').files[0];if(!file){$('submitS
 function mimeFromName(n){const ext=n.split('.').pop().toLowerCase();return({pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',zip:'application/zip'})[ext]||'';}
 $('refreshSubmissions').onclick=()=>call('facultySubmissions',{pin},d=>{const box=$('submissionList');box.replaceChildren();if(!d.ok){box.textContent=d.message;return;}const list=d.submissions||[];if(!list.length){box.textContent='No assignment submissions yet.';return;}list.forEach(s=>{const el=document.createElement('article');el.className='item';const h=document.createElement('h3');h.textContent=s['Assignment Title']+' · '+s['Student Name'];const p=document.createElement('p');p.textContent='Register: '+s['Register Number']+' · Submitted: '+new Date(s['Submitted At']).toLocaleString()+' · Status: '+s.Status;const link=document.createElement('a');link.href=s['File URL'];link.target='_blank';link.rel='noopener';link.textContent='Open submitted file: '+s['File Name'];el.append(h,p,link);if(s.Status==='Released'){const done=document.createElement('p');done.textContent='Released: '+s.Marks+' marks';el.append(done);}else{const row=document.createElement('div');row.className='grid';const m=document.createElement('input');m.type='number';m.min='0';m.max='100';m.placeholder='Marks (max '+s['Maximum Marks']+')';const f=document.createElement('input');f.placeholder='Faculty feedback';const b=document.createElement('button');b.className='primary';b.textContent='Approve & release';b.onclick=()=>call('releaseResult',{pin,submissionId:s['Submission ID'],marks:m.value,feedback:f.value},r=>{alert(r.message);if(r.ok)$('refreshSubmissions').click();});row.append(m,f,b);el.append(row);}box.append(el);});});
 $('checkResult').onclick=()=>call('releasedResult',{registerNumber:$('rReg').value,receiptCode:$('rCode').value},d=>{$('resultStatus').textContent=d.ok?'Assignment: '+d.result.assignmentTitle+'\nMarks: '+d.result.marks+'\nFeedback: '+d.result.feedback+'\nReleased: '+d.result.releasedAt:d.message;});
-$('ask').onclick=()=>{
- const q=$('question').value.trim();
- if(!q){$('answer').textContent='Please enter a question.';return;}
- if(ENDPOINT.startsWith('PASTE_')){$('answer').textContent='The course administrator must configure the Apps Script endpoint.';return;}
- $('answer').textContent='Sending your question to the AI service…';$('ask').disabled=true;
- const callback='cp25c08AI_'+Date.now()+'_'+Math.floor(Math.random()*1000000);
- let script=document.createElement('script'),finished=false;
- const finish=result=>{if(finished)return;finished=true;delete window[callback];if(script.parentNode)script.parentNode.removeChild(script);$('ask').disabled=false;$('answer').textContent=result&&result.ok?result.answer:(result&&result.message?result.message:'The AI service returned no usable response.');};
- window[callback]=finish;
- script.onerror=()=>finish({ok:false,message:'Could not reach the Apps Script AI endpoint. Check the deployed /exec URL and deployment access.'});
- script.src=ENDPOINT+'?action=ask&callback='+encodeURIComponent(callback)+'&question='+encodeURIComponent(q)+'&_='+Date.now();
- document.head.appendChild(script);
- setTimeout(()=>finish({ok:false,message:'The AI endpoint did not respond within 45 seconds. Check Apps Script deployment and GEMINI_API_KEY.'}),45000);
+$('ask').onclick = () => {
+  const question = $('question').value.trim();
+
+  if (!question) {
+    $('answer').textContent = 'Please enter a question.';
+    return;
+  }
+
+  $('answer').textContent = 'Sending your question to the AI service…';
+  $('ask').disabled = true;
+
+  call('ask', { question }, result => {
+    $('ask').disabled = false;
+
+    if (result && result.ok && result.answer) {
+      $('answer').textContent = result.answer;
+    } else {
+      $('answer').textContent =
+        result && result.message
+          ? result.message
+          : 'The AI service returned no usable response.';
+    }
+  });
 };
 </script></body></html>
