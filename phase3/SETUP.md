@@ -1,66 +1,90 @@
-# CP25C08 Phase 3 setup
+# CP25C08 Phase 3 and Class Agent setup
 
-Phase 3 adds persistent student submissions and a PIN-protected faculty dashboard while retaining the Phase 2 learning activities and first-attempt scoring.
+The Class Agent extends the existing CP25C08 Google Spreadsheet and Apps Script deployment. It does **not** replace the Interactive Testing Lab or the existing Student Assessment dashboard.
 
-## 1. Create the dedicated Google Spreadsheet
+## 1. Preserve and extend the existing spreadsheet
 
-1. Open [Google Apps Script](https://script.google.com/) and create a new standalone project named **CP25C08 Phase 3 Backend**.
-2. Replace the default contents of `Code.gs` with the contents of this repository's `phase3/Code.gs`.
+1. Open the existing standalone Apps Script project already connected to CP25C08.
+2. Replace its `Code.gs` with the latest `phase3/Code.gs` from this repository.
 3. Save the project.
-4. In the function selector, choose `setupCP25C08` and click **Run**. Authorise the requested Google Sheets permissions.
-5. Open **Execution log**. Copy the spreadsheet URL logged by the setup function. The script creates two tabs: `Students` and `Submissions`.
+4. Run `setupCP25C08()` and authorise any newly requested permissions.
 
-The spreadsheet is created in the Google account that runs setup. Keep it private; do not publish the spreadsheet itself.
+**Important:** The updated setup function first checks the existing `CP25C08_SPREADSHEET_ID` Script Property. If it exists, it opens that spreadsheet and adds only missing tabs; it does not create a new spreadsheet or clear existing records. Existing `Students` and `Submissions` rows are preserved.
 
-## 2. Configure the faculty PIN
+The function adds:
+- `Assignments` – faculty-published assignments and due dates.
+- `Assignment Submissions` – student file submissions, receipt codes, and released results.
+- A private Google Drive folder named `CP25C08 Class Agent Submissions` for uploaded files.
 
-1. In Apps Script, open **Project Settings**.
-2. Under **Script properties**, add:
-   - Property: `FACULTY_PIN`
-   - Value: a strong, unique faculty PIN (do not use a student-accessible or reused password).
-3. Save the property.
+If the existing spreadsheet ID property is missing, stop and restore the correct ID before running setup; otherwise a new spreadsheet would be created.
 
-The spreadsheet ID is stored automatically by `setupCP25C08()` as `CP25C08_SPREADSHEET_ID`. Do not edit it.
+## 2. Configure Script Properties
 
-## 3. Deploy the backend
+Keep these values in **Apps Script → Project Settings → Script properties**. Never put them in GitHub source code.
 
-1. Choose **Deploy → New deployment → Web app**.
-2. Description: `CP25C08 Phase 3`.
-3. Execute as: **Me**.
-4. Who has access: **Anyone** (the student website is hosted on GitHub Pages).
-5. Deploy and authorise if prompted.
-6. Copy the Web app URL ending in `/exec`.
+| Property | Purpose |
+|---|---|
+| `CP25C08_SPREADSHEET_ID` | Existing CP25C08 spreadsheet ID; setup preserves it |
+| `FACULTY_PIN` | Strong, unique PIN used by the faculty workspace and assessment dashboard |
+| `CP25C08_ASSIGNMENT_FOLDER_ID` | Created automatically by setup; do not edit |
+| `GEMINI_API_KEY` | Optional; required only for AI doubt clarification |
 
-The endpoint accepts student assessment submissions. Faculty record retrieval requires the PIN stored in Script Properties. Do not share the PIN or the spreadsheet's edit access with students.
+To enable AI doubt clarification, create an API key through Google AI Studio and add it as `GEMINI_API_KEY`. If it is absent, the Class Agent displays a configuration message rather than pretending to answer.
 
-## 4. Connect the course website
+## 3. Redeploy the existing Apps Script web app
 
-In the GitHub repository, edit these two files and replace the placeholder below with the exact deployed Web app URL:
+1. In Apps Script, choose **Deploy → Manage deployments**.
+2. Select the existing CP25C08 web-app deployment and choose **Edit**.
+3. For Version, select **New version**, then deploy.
+4. Keep **Execute as: Me** and the existing student-access setting (**Anyone**) so students can submit.
+5. The existing `/exec` URL normally remains the same when updating the deployment. If Apps Script gives you a different URL, update the endpoint in the website files.
 
-- `testing-lab.html`: replace `PASTE_YOUR_DEPLOYED_APPS_SCRIPT_WEB_APP_URL_HERE` in `PHASE3_ENDPOINT`.
-- `faculty.html`: replace the same placeholder in `ENDPOINT`.
+The endpoint is used by:
+- `testing-lab.html` – existing assessment submission.
+- `faculty.html` – existing assessment records dashboard.
+- `class-agent.html` – new Class Agent workspaces.
 
-Commit both changes. Wait for GitHub Pages to deploy.
+Replace `PASTE_YOUR_DEPLOYED_APPS_SCRIPT_WEB_APP_URL_HERE` in `class-agent.html` with the same deployed URL already configured in the other pages. Do not publish the faculty PIN or Gemini API key.
+
+## 4. Class Agent features
+
+### Faculty workspace
+- Shared Faculty PIN access.
+- Create and publish assignments with unit, instructions, due date, maximum marks and optional rubric.
+- View uploaded student files.
+- Enter marks and feedback.
+- Explicitly approve and release results.
+
+### Student workspace
+- View published assignments and due dates.
+- Submit one file (PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX or ZIP; maximum 5 MB).
+- Receive a private receipt code after successful submission.
+- Check released marks and feedback using register number and receipt code.
+- Ask course-related questions through AI doubt clarification when the Gemini API key is configured.
+
+The assignment upload accepts files only; it does not accept typed assignment answers or external Drive links.
 
 ## 5. Test before classroom use
 
-1. Open the Interactive Testing Lab and complete all four prediction quizzes.
-2. Enter register number, name and class/section.
-3. Calculate performance, then submit to faculty.
-4. Confirm a submission ID and score confirmation appear.
-5. Open the Faculty Assessment Dashboard, enter the faculty PIN and load records.
-6. Confirm the student row and all four activity marks match the student's submission.
-7. Test an incorrect PIN and confirm records are not returned.
+1. Run `setupCP25C08()` and confirm the original assessment records remain in the existing spreadsheet.
+2. Redeploy the Apps Script web app as a new version.
+3. Add the same deployed `/exec` URL to `class-agent.html`.
+4. Open the Class Agent page and verify faculty PIN access.
+5. Publish a test assignment with a future due date.
+6. Open a separate browser/incognito session, refresh published assignments and submit a small test file.
+7. Save the receipt code; confirm the submission appears in the faculty workspace.
+8. Open the file from the faculty view, enter marks and feedback, and select **Approve & release**.
+9. Check the released result using the student's register number and receipt code.
+10. Confirm the original Interactive Testing Lab assessment submission and `faculty.html` dashboard still work.
+11. If AI doubt clarification is enabled, test a course-related question.
 
-## Data and assessment behaviour
+## 6. Data protection and limitations
 
-- Marks are based on the first checked attempt for each activity. A retry is practice only and does not replace the first score.
-- Every submission is appended to the Submissions sheet, preserving an assessment history if a student submits again.
-- The Students sheet maintains one current identity row per register number.
-- Faculty feedback and student reflection are stored with the submitted assessment.
-- The faculty dashboard currently provides a consolidated list and class average/performance-band counts. Export, advanced filters, charts and formal CO attainment reporting can be added in a later Phase 3 refinement.
-- This is an instructional assessment aid. Faculty should verify the assessment design and review evidence before using marks for formal grading.
-
-## Privacy and security notes
-
-The Apps Script web app must be reachable by students to submit records. Student submission is not a proof of identity; a register number can be entered by the person using the browser. For high-stakes grading, add institutional authentication and a verified student roster before relying on submissions. Keep the Google Spreadsheet private and restrict Apps Script project editing to authorised faculty.
+- The existing assessment workflow and its spreadsheet tabs are retained. Class Agent data is stored in additional tabs in the same private spreadsheet.
+- Uploaded files are stored in a private Drive folder owned by the Apps Script account. Faculty must be signed into the owning Google account (or otherwise have Drive access) to open them.
+- A register number is not verified identity. Receipt codes protect result lookup but do not replace institutional authentication.
+- The Class Agent's AI doubt feature sends the student's question to Google's Gemini API. Do not ask students to enter personal or confidential information.
+- AI doubt responses are learning support, not authoritative assessment decisions. Faculty should verify academic content.
+- The initial assignment evaluation workflow is faculty-led and manual. It does not claim to automatically read or grade uploaded documents.
+- This is an instructional workflow. Before using it for high-stakes grading, add institutional authentication, a verified student roster, appropriate audit controls and a server-side assessment policy.
+- Test the Apps Script web app's execution limits and file-upload behaviour with representative files before accepting a full class's submissions.
