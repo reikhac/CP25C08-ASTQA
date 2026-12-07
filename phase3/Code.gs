@@ -20,6 +20,7 @@ function doPost(e){
   switch(a){
    case 'submit':result=saveSubmission_(p);break;
    case 'records':result=getRecords_(p);break;
+   case 'facultyCheck':requireFaculty_(p.pin);result={ok:true,message:'Faculty access verified.'};break;
    case 'assignments':result=listAssignments_();break;
    case 'createAssignment':result=createAssignment_(p);break;
    case 'submitAssignment':result=submitAssignment_(p);break;
@@ -64,7 +65,7 @@ function submitAssignment_(p){
  db_().getSheetByName('Assignment Submissions').appendRow([sid,new Date(),id,a.Title,reg,name,fileName,mime,file.getId(),file.getUrl(),receipt,'Submitted','','','']);
  return{ok:true,message:'File submitted. Save your receipt code to check the result.',receiptCode:receipt,submissionId:sid};
 }
-function facultySubmissions_(p){requireFaculty_(p.pin);const sh=db_().getSheetByName('Assignment Submissions');return{ok:true,submissions:sh?rowsAsObjects_(sh):[]};}
+function facultySubmissions_(p){requireFaculty_(p.pin);const sh=db_().getSheetByName('Assignment Submissions');const list=sh?rowsAsObjects_(sh):[],as=rowsAsObjects_(db_().getSheetByName('Assignments'));list.forEach(x=>{const a=as.find(y=>y['Assignment ID']===x['Assignment ID']);x['Maximum Marks']=a?a['Maximum Marks']:'';});return{ok:true,submissions:list};}
 function releaseResult_(p){
  requireFaculty_(p.pin);const sid=clean_(p.submissionId,80),marks=Number(p.marks),feedback=clean_(p.feedback,2000);
  if(!sid||!Number.isFinite(marks)||marks<0||!feedback)return{ok:false,message:'Enter valid marks and feedback before releasing.'};
