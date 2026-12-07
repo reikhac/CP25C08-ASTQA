@@ -14,7 +14,17 @@ function setupCP25C08() {
   Logger.log('Spreadsheet: '+ss.getUrl()); Logger.log('Assignment folder created/configured.'); return ss.getUrl();
 }
 function ensureSheet_(ss,name,headers){let sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);if(sh.getLastRow()===0)sh.appendRow(headers);return sh;}
-function doGet(){return HtmlService.createHtmlOutput('CP25C08 Phase 3 and Class Agent endpoint is active.');}
+function doGet(e){
+ const p=(e&&e.parameter)||{};
+ if(String(p.action||'')==='ask'){
+  const callback=String(p.callback||'');
+  if(!/^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback))return ContentService.createTextOutput('/* Invalid callback */').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  let result;
+  try{result=askClassQuestion_(p);}catch(err){result={ok:false,message:String(err.message||err)};}
+  return ContentService.createTextOutput(callback+'('+JSON.stringify(result).replace(/</g,'\\u003c')+');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+ }
+ return HtmlService.createHtmlOutput('CP25C08 Phase 3 and Class Agent endpoint is active.');
+}
 function doPost(e){
  try{const p=(e&&e.parameter)||{},a=String(p.action||'');let result;
   switch(a){
