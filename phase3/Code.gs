@@ -95,4 +95,4 @@ function db_(){const id=PropertiesService.getScriptProperties().getProperty(CFG.
 function rowsAsObjects_(sh){if(!sh||sh.getLastRow()<2)return[];const v=sh.getDataRange().getValues(),h=v.shift();return v.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i] instanceof Date?r[i].toISOString():r[i]])));}
 function band_(n){return n>=90?'Excellent':n>=75?'Very Good':n>=60?'Good':n>=50?'Satisfactory':'Needs Improvement';}
 function clean_(v,max){return String(v||'').trim().replace(/[<>]/g,'').slice(0,max);}
-function bridge_(data,requestId){const payload=JSON.stringify({requestId,data}).replace(/</g,'\\u003c');return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><script>parent.postMessage('+payload+', "*");</script>');}
+function bridge_(data,requestId){const payload=JSON.stringify({requestId,data}).replace(/</g,'\\u003c');return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><script>(function(){var message='+payload+';try{window.top.postMessage(message,"*");}catch(err){try{parent.postMessage(message,"*");}catch(e){}}})();</script>');}
