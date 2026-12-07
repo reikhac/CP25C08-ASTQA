@@ -18,12 +18,40 @@
 <div class="card"><h2>Check result and feedback</h2><p class="muted">Enter the same register number and the private receipt code displayed after submission.</p><div class="grid"><div class="field"><label for="rReg">Register number</label><input id="rReg"></div><div class="field"><label for="rCode">Receipt code</label><input id="rCode"></div></div><button id="checkResult">Check result</button><div id="resultStatus" class="notice" role="status"></div></div>
 <div class="card"><h2>AI doubt clarification</h2><p class="muted">Ask a question about software testing, test design, automation or quality assurance. Verify important academic details with your course faculty.</p><div class="field"><label for="question">Your question</label><textarea id="question" placeholder="For example: How does Boundary Value Analysis differ from Equivalence Partitioning?"></textarea></div><button id="ask" class="primary">Ask Class Agent</button><div id="answer" class="notice" role="status"></div></div>
 </section></main><footer><div class="wrap">CP25C08 · Class Agent · Student assessment and Interactive Testing Lab remain available separately.</div></footer>
-<iframe name="agentBridge" id="agentBridge" hidden></iframe><form id="agentRequest" method="post" target="agentBridge" hidden><input name="action" id="reqAction"><input name="requestId" id="reqId"><input name="pin" id="reqPin"><input name="title" id="reqTitle"><input name="unit" id="reqUnit"><input name="description" id="reqDescription"><input name="dueDate" id="reqDue"><input name="maxMarks" id="reqMax"><input name="rubric" id="reqRubric"><input name="submissionId" id="reqSubmission"><input name="marks" id="reqMarks"><input name="feedback" id="reqFeedback"><input name="registerNumber" id="reqReg"><input name="receiptCode" id="reqReceipt"><input name="question" id="reqQuestion"><input name="assignmentId" id="reqAssignment"><input name="studentName" id="reqName"><input name="fileName" id="reqFileName"><input name="mimeType" id="reqMime"><input name="fileData" id="reqFileData"></form>
+<iframe name="agentBridge" id="agentBridge" hidden></iframe><form id="agentRequest" method="post" target="agentBridge" hidden><input name="payload" id="reqPayload"></form>
 <script>
 const ENDPOINT='https://script.google.com/macros/s/AKfycbwgW4I1dRWqzU8q9BOX-dIWUBtyWQ9LmFSAIysRg7ImAEGWEuo0sdlYb4QFwltkg24l/exec';
 const $=id=>document.getElementById(id);let pin='',pending={},assignments=[];
-function call(action,data={},done){if(ENDPOINT.startsWith('PASTE_')){(done||(()=>{}))({ok:false,message:'The course administrator must configure the Apps Script endpoint.'});return;}const id=crypto.randomUUID();let settled=false;const finish=result=>{if(settled)return;settled=true;delete pending[id];(done||(()=>{}))(result);};pending[id]=finish;$('agentRequest').action=ENDPOINT;$('reqAction').value=action;$('reqId').value=id;const map={pin:'reqPin',title:'reqTitle',unit:'reqUnit',description:'reqDescription',dueDate:'reqDue',maxMarks:'reqMax',rubric:'reqRubric',submissionId:'reqSubmission',marks:'reqMarks',feedback:'reqFeedback',registerNumber:'reqReg',receiptCode:'reqReceipt',question:'reqQuestion',assignmentId:'reqAssignment',studentName:'reqName',fileName:'reqFileName',mimeType:'reqMime',fileData:'reqFileData'};Object.entries(map).forEach(([k,v])=>$(v).value=data[k]??'');try{$('agentRequest').submit();}catch(err){finish({ok:false,message:'Could not contact the Class Agent endpoint: '+err.message});return;}setTimeout(()=>finish({ok:false,message:'No response was received from Apps Script within 45 seconds. Confirm that the latest Code.gs has been deployed as a new web-app version.'}),45000);}
-window.addEventListener('message',e=>{const m=e.data;if(!m||!m.requestId||!pending[m.requestId])return;pending[m.requestId](m.data||{ok:false,message:'The server returned an empty response.'});});
+function call(action,data={},done){
+  if(!ENDPOINT||ENDPOINT.startsWith('PASTE_')){(done||(()=>{}))({ok:false,message:'The course administrator must configure the Apps Script endpoint.'});return;}
+  const id='cp25c08_'+Date.now()+'_'+Math.random().toString(36).slice(2,12);
+  const payload=Object.assign({},data,{action,requestId:id});
+  const form=$('agentRequest');
+  $('reqPayload').value=JSON.stringify(payload);
+  form.action=ENDPOINT;
+  let finished=false,attempts=0;
+  const finish=result=>{if(finished)return;finished=true;(done||(()=>{}))(result||{ok:false,message:'Apps Script returned an empty response.'});};
+  try{form.submit();}catch(err){finish({ok:false,message:'Could not send request to Apps Script: '+err.message});return;}
+  const poll=()=>{
+    if(finished)return;
+    attempts++;
+    const cb='cp25c08Result_'+id.replace(/[^A-Za-z0-9_]/g,'');
+    const script=document.createElement('script');
+    let settled=false,watchdog;
+    const cleanup=()=>{if(settled)return;settled=true;clearTimeout(watchdog);delete window[cb];script.remove();};
+    const retry=()=>{cleanup();if(!finished&&attempts<90)setTimeout(poll,1000);else if(!finished)finish({ok:false,message:'Apps Script did not return a result after 90 seconds. Check Apps Script Executions for the request and verify the deployed version.'});};
+    window[cb]=result=>{
+      cleanup();
+      if(result&&result.pending){if(attempts<90)setTimeout(poll,1000);else finish({ok:false,message:'The request is still processing. Check Apps Script Executions before submitting it again.'});return;}
+      finish(result||{ok:false,message:'Apps Script returned an empty result.'});
+    };
+    script.onerror=retry;
+    script.src=ENDPOINT+(ENDPOINT.includes('?')?'&':'?')+'action=apiResult&id='+encodeURIComponent(id)+'&callback='+cb+'&_='+Date.now();
+    document.head.appendChild(script);
+    watchdog=setTimeout(()=>{if(!settled)retry();},8000);
+  };
+  setTimeout(poll,900);
+}
 function showTab(which){const f=which==='faculty';$('faculty').classList.toggle('active',f);$('student').classList.toggle('active',!f);$('facultyTab').setAttribute('aria-selected',String(f));$('studentTab').setAttribute('aria-selected',String(!f));}
 $('facultyTab').onclick=()=>showTab('faculty');$('studentTab').onclick=()=>showTab('student');
 $('unlock').onclick=()=>{pin=$('pin').value.trim();call('facultyCheck',{pin},d=>{if(!d.ok){$('facultyStatus').textContent=d.message;$('facultyTools').hidden=true;return;}$('facultyStatus').textContent='Faculty access verified.';$('facultyTools').hidden=false;});};
