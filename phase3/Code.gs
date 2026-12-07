@@ -15,19 +15,36 @@ function setupCP25C08() {
 }
 function ensureSheet_(ss,name,headers){let sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);if(sh.getLastRow()===0)sh.appendRow(headers);return sh;}
 function doGet(e){
- const p=(e&&e.parameter)||{};
- if(String(p.action||'')==='ask'){
-  const callback=String(p.callback||'');
-  if(!/^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback))return ContentService.createTextOutput('/* Invalid callback */').setMimeType(ContentService.MimeType.JAVASCRIPT);
-  let result;
-  try{result=askClassQuestion_(p);}catch(err){result={ok:false,message:String(err.message||err)};}
-  return ContentService.createTextOutput(callback+'('+JSON.stringify(result).replace(/</g,'\\u003c')+');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+ const p=(e&&e.parameter)||{},action=String(p.action||''),callback=String(p.callback||'');
+ let result;
+ try{
+  if(action==='apiResult'){
+   const id=String(p.id||'');
+   if(!/^[A-Za-z0-9_-]{8,100}$/.test(id))throw new Error('Invalid request ID.');
+   const stored=CacheService.getScriptCache().get('cp25c08_result_'+id);
+   result=stored?JSON.parse(stored):{ok:false,pending:true};
+  }else if(action==='assignments'){
+   result=listAssignments_();
+  }else{
+   result={ok:true,service:'CP25C08 Class Agent'};
+  }
+ }catch(err){result={ok:false,message:String(err.message||err)};}
+ const body=JSON.stringify(result).replace(/</g,'\\u003c');
+ if(callback&&/^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)){
+  return ContentService.createTextOutput(callback+'('+body+');').setMimeType(ContentService.MimeType.JAVASCRIPT);
  }
- return HtmlService.createHtmlOutput('CP25C08 Phase 3 and Class Agent endpoint is active.');
+ return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e){
- try{const p=(e&&e.parameter)||{},a=String(p.action||'');let result;
-  switch(a){
+ let requestId='',result;
+ try{
+  const raw=e&&e.parameter&&e.parameter.payload;
+  if(!raw)throw new Error('Missing request payload.');
+  const p=JSON.parse(raw);
+  requestId=String(p.requestId||'');
+  if(!/^[A-Za-z0-9_-]{8,100}$/.test(requestId))throw new Error('Missing or invalid request ID.');
+  const action=String(p.action||'');
+  switch(action){
    case 'submit':result=saveSubmission_(p);break;
    case 'records':result=getRecords_(p);break;
    case 'facultyCheck':requireFaculty_(p.pin);result={ok:true,message:'Faculty access verified.'};break;
@@ -39,8 +56,13 @@ function doPost(e){
    case 'releasedResult':result=releasedResult_(p);break;
    case 'ask':result=askClassQuestion_(p);break;
    default:result={ok:false,message:'Unknown action.'};
-  }return bridge_(result,p.requestId||'');
- }catch(err){return bridge_({ok:false,message:String(err.message||err)},(e&&e.parameter&&e.parameter.requestId)||'');}
+  }
+ }catch(err){result={ok:false,message:String(err.message||err)};}
+ if(requestId){
+  try{CacheService.getScriptCache().put('cp25c08_result_'+requestId,JSON.stringify(result),21600);}
+  catch(cacheErr){result={ok:false,message:'Could not store the request result: '+String(cacheErr.message||cacheErr)};}
+ }
+ return ContentService.createTextOutput('CP25C08 request processed.').setMimeType(ContentService.MimeType.TEXT);
 }
 function saveSubmission_(p){
  const reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),section=clean_(p.studentClass,60);
