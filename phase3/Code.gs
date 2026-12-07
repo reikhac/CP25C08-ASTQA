@@ -1,67 +1,97 @@
-/** CP25C08 Phase 3 backend — Google Apps Script
- * Run setupCP25C08() once, then set FACULTY_PIN in Project Settings > Script properties.
- * Deploy as Web app: Execute as Me; access Anyone.
+/** CP25C08 Phase 3 + Class Agent backend.
+ * Existing assessment tabs are preserved. Run setupCP25C08() again to add missing Class Agent tabs.
+ * Script properties: CP25C08_SPREADSHEET_ID, FACULTY_PIN, optional GEMINI_API_KEY.
  */
-const CFG = { spreadsheetProperty: 'CP25C08_SPREADSHEET_ID', pinProperty: 'FACULTY_PIN' };
+const CFG = { spreadsheetProperty:'CP25C08_SPREADSHEET_ID', pinProperty:'FACULTY_PIN', folderProperty:'CP25C08_ASSIGNMENT_FOLDER_ID', geminiProperty:'GEMINI_API_KEY' };
 function setupCP25C08() {
-  const ss = SpreadsheetApp.create('CP25C08 Advanced Software Testing and Quality Assurance - Student Records');
-  const students = ss.getSheets()[0]; students.setName('Students');
-  students.appendRow(['Register Number','Student Name','Class / Section','Created At']);
-  const submissions = ss.insertSheet('Submissions');
-  submissions.appendRow(['Submission ID','Submitted At','Register Number','Student Name','Class / Section','Test Case Design /25','Decision Table /25','State Transition /25','Defect Reporting & Execution /25','Total /100','Percentage','Performance Band','Activities Completed /4','Faculty Feedback','Student Reflection']);
-  PropertiesService.getScriptProperties().setProperty(CFG.spreadsheetProperty, ss.getId());
-  Logger.log('Spreadsheet created: ' + ss.getUrl());
-  return ss.getUrl();
+  const props=PropertiesService.getScriptProperties();
+  let id=props.getProperty(CFG.spreadsheetProperty), ss=id?SpreadsheetApp.openById(id):SpreadsheetApp.create('CP25C08 Advanced Software Testing and Quality Assurance - Student Records');
+  ensureSheet_(ss,'Students',['Register Number','Student Name','Class / Section','Created At']);
+  ensureSheet_(ss,'Submissions',['Submission ID','Submitted At','Register Number','Student Name','Class / Section','Test Case Design /25','Decision Table /25','State Transition /25','Defect Reporting & Execution /25','Total /100','Percentage','Performance Band','Activities Completed /4','Faculty Feedback','Student Reflection']);
+  ensureSheet_(ss,'Assignments',['Assignment ID','Created At','Title','Unit','Description','Due Date','Maximum Marks','Rubric','Published']);
+  ensureSheet_(ss,'Assignment Submissions',['Submission ID','Submitted At','Assignment ID','Assignment Title','Register Number','Student Name','File Name','Mime Type','Drive File ID','File URL','Receipt Code','Status','Marks','Faculty Feedback','Released At']);
+  if(!props.getProperty(CFG.folderProperty)){const folder=DriveApp.createFolder('CP25C08 Class Agent Submissions');props.setProperty(CFG.folderProperty,folder.getId());}
+  Logger.log('Spreadsheet: '+ss.getUrl()); Logger.log('Assignment folder created/configured.'); return ss.getUrl();
 }
-function doGet() {
-  return HtmlService.createHtmlOutput('CP25C08 Phase 3 endpoint is active. Submit records through the course website.');
+function ensureSheet_(ss,name,headers){let sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);if(sh.getLastRow()===0)sh.appendRow(headers);return sh;}
+function doGet(){return HtmlService.createHtmlOutput('CP25C08 Phase 3 and Class Agent endpoint is active.');}
+function doPost(e){
+ try{const p=(e&&e.parameter)||{},a=String(p.action||'');let result;
+  switch(a){
+   case 'submit':result=saveSubmission_(p);break;
+   case 'records':result=getRecords_(p);break;
+   case 'assignments':result=listAssignments_();break;
+   case 'createAssignment':result=createAssignment_(p);break;
+   case 'submitAssignment':result=submitAssignment_(p);break;
+   case 'facultySubmissions':result=facultySubmissions_(p);break;
+   case 'releaseResult':result=releaseResult_(p);break;
+   case 'releasedResult':result=releasedResult_(p);break;
+   case 'ask':result=askClassQuestion_(p);break;
+   default:result={ok:false,message:'Unknown action.'};
+  }return bridge_(result,p.requestId||'');
+ }catch(err){return bridge_({ok:false,message:String(err.message||err)},(e&&e.parameter&&e.parameter.requestId)||'');}
 }
-function doPost(e) {
-  try {
-    const p = (e && e.parameter) || {};
-    const action = String(p.action || '');
-    let result;
-    if (action === 'submit') result = saveSubmission_(p);
-    else if (action === 'records') result = getRecords_(p);
-    else result = { ok:false, message:'Unknown action.' };
-    return bridge_(result, p.requestId || '');
-  } catch (err) {
-    return bridge_({ok:false,message:String(err.message || err)}, (e && e.parameter && e.parameter.requestId) || '');
-  }
+function saveSubmission_(p){
+ const reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),section=clean_(p.studentClass,60);
+ if(!reg||!name||!section)return{ok:false,message:'Register number, student name and class/section are required.'};
+ const marks=['design','decision','state','quality'].map(k=>Number(p[k]));
+ if(marks.some(n=>!Number.isInteger(n)||n<0||n>25)||String(p.checked)!=='4')return{ok:false,message:'Invalid marks or incomplete activity checks.'};
+ const ss=db_(),sh=ss.getSheetByName('Submissions'),students=ss.getSheetByName('Students');if(!sh||!students)throw new Error('Assessment sheets missing. Run setupCP25C08().');
+ const existing=students.getDataRange().getValues(),row=existing.findIndex((r,i)=>i>0&&String(r[0]).toLowerCase()===reg.toLowerCase());
+ if(row<0)students.appendRow([reg,name,section,new Date()]);else students.getRange(row+1,2,1,2).setValues([[name,section]]);
+ const total=marks.reduce((a,b)=>a+b,0),band=band_(total),id=Utilities.getUuid();
+ sh.appendRow([id,new Date(),reg,name,section,...marks,total,total,band,4,clean_(p.facultyFeedback,1000),clean_(p.studentReflection,600)]);
+ return{ok:true,message:'Assessment submitted successfully.',submissionId:id,total,percentage:total,performance:band};
 }
-function saveSubmission_(p) {
-  const reg = clean_(p.registerNumber, 40), name = clean_(p.studentName, 100), section = clean_(p.studentClass, 60);
-  if (!reg || !name || !section) return {ok:false,message:'Register number, student name and class/section are required.'};
-  const marks = ['design','decision','state','quality'].map(k => Number(p[k]));
-  if (marks.some(n => !Number.isInteger(n) || n < 0 || n > 25)) return {ok:false,message:'Invalid activity marks. Each score must be from 0 to 25.'};
-  if (String(p.checked) !== '4') return {ok:false,message:'Complete all four activity checks before submission.'};
-  const ss = db_(), sh = ss.getSheetByName('Submissions'), students = ss.getSheetByName('Students');
-  const band = marks.reduce((a,b)=>a+b,0), total = band;
-  const existing = students.getDataRange().getValues();
-  const row = existing.findIndex((r,i)=>i>0 && String(r[0]).toLowerCase()===reg.toLowerCase());
-  if (row < 0) students.appendRow([reg,name,section,new Date()]);
-  else students.getRange(row+1,2,1,2).setValues([[name,section]]);
-  const submissionId = Utilities.getUuid();
-  const pct = total;
-  const performance = total>=90?'Excellent':total>=75?'Very Good':total>=60?'Good':total>=50?'Satisfactory':'Needs Improvement';
-  sh.appendRow([submissionId,new Date(),reg,name,section,marks[0],marks[1],marks[2],marks[3],total,pct,performance,4,clean_(p.facultyFeedback,1000),clean_(p.studentReflection,600)]);
-  return {ok:true,message:'Assessment submitted successfully.',submissionId,total,percentage:pct,performance};
+function getRecords_(p){requireFaculty_(p.pin);const sh=db_().getSheetByName('Submissions');if(!sh)return{ok:true,records:[]};return{ok:true,records:rowsAsObjects_(sh)};}
+function listAssignments_(){const sh=db_().getSheetByName('Assignments');if(!sh)return{ok:true,assignments:[]};const rows=rowsAsObjects_(sh).filter(r=>String(r.Published)==='TRUE');return{ok:true,assignments:rows};}
+function createAssignment_(p){
+ requireFaculty_(p.pin);const title=clean_(p.title,160),unit=clean_(p.unit,30),desc=clean_(p.description,3000),due=clean_(p.dueDate,30),rubric=clean_(p.rubric,2000),max=Number(p.maxMarks);
+ if(!title||!desc||!due||!Number.isInteger(max)||max<1||max>100)return{ok:false,message:'Enter a title, description, due date and maximum marks from 1 to 100.'};
+ const sh=db_().getSheetByName('Assignments');if(!sh)throw new Error('Assignment sheet missing. Run setupCP25C08().');
+ const id='ASTQA-'+Utilities.getUuid().slice(0,8).toUpperCase();sh.appendRow([id,new Date(),title,unit,desc,due,max,rubric,true]);return{ok:true,message:'Assignment published.',assignmentId:id};
 }
-function getRecords_(p) {
-  const pin = PropertiesService.getScriptProperties().getProperty(CFG.pinProperty);
-  if (!pin || String(p.pin || '') !== pin) return {ok:false,message:'Faculty PIN is incorrect or has not been configured.'};
-  const values = db_().getSheetByName('Submissions').getDataRange().getValues();
-  const headers = values.shift();
-  const rows = values.map(r => Object.fromEntries(headers.map((h,i)=>[h, r[i] instanceof Date ? r[i].toISOString() : r[i]])));
-  return {ok:true,records:rows};
+function submitAssignment_(p){
+ const id=clean_(p.assignmentId,60),reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),fileName=clean_(p.fileName,180),mime=clean_(p.mimeType,100),b64=String(p.fileData||'');
+ if(!id||!reg||!name||!fileName||!b64)return{ok:false,message:'Complete the student details, select an assignment and attach a file.'};
+ const assignment=db_().getSheetByName('Assignments');const a=rowsAsObjects_(assignment).find(x=>x['Assignment ID']===id&&String(x.Published)==='TRUE');if(!a)return{ok:false,message:'This assignment is not available.'};
+ const allowed=['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/zip','application/x-zip-compressed'];
+ if(!allowed.includes(mime))return{ok:false,message:'File type not accepted. Upload PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX or ZIP.'};
+ if(b64.length>7200000)return{ok:false,message:'File is larger than the 5 MB limit. Please compress it or upload a smaller file.'};
+ const bytes=Utilities.base64Decode(b64),blob=Utilities.newBlob(bytes,mime,fileName),folder=DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(CFG.folderProperty)||'');
+ const file=folder.createFile(blob);file.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.VIEW);
+ const receipt=Utilities.getUuid().replace(/-/g,'').slice(0,16).toUpperCase(),sid=Utilities.getUuid();
+ db_().getSheetByName('Assignment Submissions').appendRow([sid,new Date(),id,a.Title,reg,name,fileName,mime,file.getId(),file.getUrl(),receipt,'Submitted','','','']);
+ return{ok:true,message:'File submitted. Save your receipt code to check the result.',receiptCode:receipt,submissionId:sid};
 }
-function db_() {
-  const id = PropertiesService.getScriptProperties().getProperty(CFG.spreadsheetProperty);
-  if (!id) throw new Error('Run setupCP25C08() first.');
-  return SpreadsheetApp.openById(id);
+function facultySubmissions_(p){requireFaculty_(p.pin);const sh=db_().getSheetByName('Assignment Submissions');return{ok:true,submissions:sh?rowsAsObjects_(sh):[]};}
+function releaseResult_(p){
+ requireFaculty_(p.pin);const sid=clean_(p.submissionId,80),marks=Number(p.marks),feedback=clean_(p.feedback,2000);
+ if(!sid||!Number.isFinite(marks)||marks<0||!feedback)return{ok:false,message:'Enter valid marks and feedback before releasing.'};
+ const sh=db_().getSheetByName('Assignment Submissions'),values=sh.getDataRange().getValues(),head=values[0],i=head.indexOf('Submission ID'),m=head.indexOf('Marks'),f=head.indexOf('Faculty Feedback'),s=head.indexOf('Status'),rel=head.indexOf('Released At'),maxCol=head.indexOf('Assignment ID');
+ const row=values.findIndex((r,n)=>n>0&&String(r[i])===sid);if(row<1)return{ok:false,message:'Submission not found.'};
+ const assignment=rowsAsObjects_(db_().getSheetByName('Assignments')).find(x=>x['Assignment ID']===values[row][maxCol]);if(marks>Number(assignment['Maximum Marks']))return{ok:false,message:'Marks cannot exceed the assignment maximum.'};
+ sh.getRange(row+1,m+1).setValue(marks);sh.getRange(row+1,f+1).setValue(feedback);sh.getRange(row+1,s+1).setValue('Released');sh.getRange(row+1,rel+1).setValue(new Date());return{ok:true,message:'Result released.'};
 }
-function clean_(v,max) { return String(v || '').trim().replace(/[<>]/g,'').slice(0,max); }
-function bridge_(data, requestId) {
-  const payload = JSON.stringify({requestId,data}).replace(/</g,'\\u003c');
-  return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><script>parent.postMessage('+payload+', "*");</script>');
+function releasedResult_(p){
+ const reg=clean_(p.registerNumber,40),receipt=clean_(p.receiptCode,40);if(!reg||!receipt)return{ok:false,message:'Enter register number and receipt code.'};
+ const sh=db_().getSheetByName('Assignment Submissions'),rows=rowsAsObjects_(sh),r=rows.find(x=>String(x['Register Number']).toLowerCase()===reg.toLowerCase()&&String(x['Receipt Code'])===receipt&&x.Status==='Released');
+ if(!r)return{ok:false,message:'No released result matches those details yet.'};
+ return{ok:true,result:{assignmentTitle:r['Assignment Title'],fileName:r['File Name'],marks:r.Marks,feedback:r['Faculty Feedback'],releasedAt:r['Released At']}};
 }
+function askClassQuestion_(p){
+ const question=clean_(p.question,1200);if(!question)return{ok:false,message:'Enter a course-related question.'};
+ const key=PropertiesService.getScriptProperties().getProperty(CFG.geminiProperty);if(!key)return{ok:false,message:'AI doubt clarification is not configured yet. The course administrator must add GEMINI_API_KEY in Apps Script Script Properties.'};
+ const prompt='You are a teaching assistant for CP25C08 Advanced Software Testing and Quality Assurance (M.E. Computer Science and Engineering). Answer the student question accurately and clearly. Explain concepts step by step, use a small example where helpful, and do not invent syllabus-specific facts. If uncertain, say so. Student question: '+question;
+ const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key);
+ const response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify({contents:[{parts:[{text:prompt}]}]}),muteHttpExceptions:true});
+ const code=response.getResponseCode();if(code<200||code>=300)return{ok:false,message:'AI service returned an error ('+code+'). Check the API key and quota.'};
+ const data=JSON.parse(response.getContentText()),answer=data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts.map(x=>x.text||'').join('\n');
+ return answer?{ok:true,answer}:{ok:false,message:'The AI service did not return an answer.'};
+}
+function requireFaculty_(pin){const saved=PropertiesService.getScriptProperties().getProperty(CFG.pinProperty);if(!saved||String(pin||'')!==saved)throw new Error('Faculty PIN is incorrect or has not been configured.');}
+function db_(){const id=PropertiesService.getScriptProperties().getProperty(CFG.spreadsheetProperty);if(!id)throw new Error('Run setupCP25C08() first.');return SpreadsheetApp.openById(id);}
+function rowsAsObjects_(sh){if(!sh||sh.getLastRow()<2)return[];const v=sh.getDataRange().getValues(),h=v.shift();return v.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i] instanceof Date?r[i].toISOString():r[i]])));}
+function band_(n){return n>=90?'Excellent':n>=75?'Very Good':n>=60?'Good':n>=50?'Satisfactory':'Needs Improvement';}
+function clean_(v,max){return String(v||'').trim().replace(/[<>]/g,'').slice(0,max);}
+function bridge_(data,requestId){const payload=JSON.stringify({requestId,data}).replace(/</g,'\\u003c');return HtmlService.createHtmlOutput('<!doctype html><meta charset="utf-8"><script>parent.postMessage('+payload+', "*");</script>');}
