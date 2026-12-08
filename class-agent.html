@@ -27,9 +27,7 @@ window.addEventListener('message',event=>{
   if(!message||message.type!=='CP25C08_CLASS_AGENT_RESULT'||!message.requestId)return;
   const request=pending[message.requestId];
   if(!request)return;
-  clearTimeout(request.timer);
-  delete pending[message.requestId];
-  request.done(message.data||{ok:false,message:'The server returned an empty response.'});
+  finishRequest(message.requestId,message.data||{ok:false,message:'The server returned an empty response.'});
 });
 function finishRequest(id,data){
   const request=pending[id];
