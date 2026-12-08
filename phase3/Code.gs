@@ -131,7 +131,7 @@ function askClassQuestion_(p,requestId){
  Logger.log('[CP25C08_DIAG] Gemini key configured='+Boolean(key)+' questionLength='+question.length+' requestId='+String(requestId||''));
  if(!key)return{ok:false,message:'AI doubt clarification is not configured yet. The course administrator must add GEMINI_API_KEY in Apps Script Script Properties.'};
  const prompt='You are a teaching assistant for CP25C08 Advanced Software Testing and Quality Assurance (M.E. Computer Science and Engineering). Answer the student question accurately and clearly. Explain concepts step by step, use a small example where helpful, and do not invent syllabus-specific facts. If uncertain, say so. Student question: '+question;
- const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key);
+ const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key='+encodeURIComponent(key);
  Logger.log('[CP25C08_DIAG] Gemini fetch START requestId='+String(requestId||''));
  try{
   const response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify({contents:[{parts:[{text:prompt}]}]}),muteHttpExceptions:true});
