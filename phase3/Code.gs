@@ -36,6 +36,11 @@ function doGet(e){
  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e){
+ // Apps Script editor runs doPost without a web-request event. Return a clear
+ // diagnostic instead of continuing into the iframe bridge.
+ if(!e){
+  return ContentService.createTextOutput(JSON.stringify({ok:false,message:'doPost is a web-app handler. Test it from the Class Agent website; do not run it manually from the editor.'})).setMimeType(ContentService.MimeType.JSON);
+ }
  const started=Date.now();
  let requestId='',result,action='';
  try{
