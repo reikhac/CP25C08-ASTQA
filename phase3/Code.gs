@@ -87,7 +87,7 @@ function saveSubmission_(p){
  return{ok:true,message:'Assessment submitted successfully.',submissionId:id,total,percentage:total,performance:band};
 }
 function getRecords_(p){requireFaculty_(p.pin);const sh=db_().getSheetByName('Submissions');if(!sh)return{ok:true,records:[]};return{ok:true,records:rowsAsObjects_(sh)};}
-function listAssignments_(){const sh=db_().getSheetByName('Assignments');if(!sh)return{ok:true,assignments:[]};const rows=rowsAsObjects_(sh).filter(r=>String(r.Published)==='TRUE');return{ok:true,assignments:rows};}
+function listAssignments_(){const sh=db_().getSheetByName('Assignments');if(!sh)return{ok:true,assignments:[]};const rows=rowsAsObjects_(sh).filter(r=>String(r.Published).trim().toUpperCase()==='TRUE');return{ok:true,assignments:rows};}
 function createAssignment_(p){
  requireFaculty_(p.pin);const title=clean_(p.title,160),unit=clean_(p.unit,30),desc=clean_(p.description,3000),due=clean_(p.dueDate,30),rubric=clean_(p.rubric,2000),max=Number(p.maxMarks);
  if(!title||!desc||!due||!Number.isInteger(max)||max<1||max>100)return{ok:false,message:'Enter a title, description, due date and maximum marks from 1 to 100.'};
