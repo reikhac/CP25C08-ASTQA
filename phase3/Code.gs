@@ -134,8 +134,27 @@ function askClassQuestion_(p,requestId){
  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key='+encodeURIComponent(key);
  Logger.log('[CP25C08_DIAG] Gemini fetch START requestId='+String(requestId||''));
  try{
-  const response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify({contents:[{parts:[{text:prompt}]}]}),muteHttpExceptions:true});
-  const code=response.getResponseCode();
+  let response;
+  let code;
+
+  // Retry temporary Gemini capacity/rate-limit errors with exponential backoff.
+  for(let attempt=0;attempt<3;attempt++){
+   response=UrlFetchApp.fetch(url,{
+    method:'post',
+    contentType:'application/json',
+    payload:JSON.stringify({contents:[{parts:[{text:prompt}]}]}),
+    muteHttpExceptions:true
+   });
+   code=response.getResponseCode();
+   Logger.log('[CP25C08_DIAG] Gemini attempt='+ (attempt+1) +' status='+code+' requestId='+String(requestId||''));
+
+   // Retry only transient service and rate-limit responses.
+   if(![429,500,502,503,504].includes(code)||attempt===2)break;
+
+   const waitMs=(1500*Math.pow(2,attempt))+Math.floor(Math.random()*500);
+   Logger.log('[CP25C08_DIAG] Gemini transient error; retrying after '+waitMs+'ms');
+   Utilities.sleep(waitMs);
+  }
   Logger.log('[CP25C08_DIAG] Gemini fetch END status='+code+' elapsedMs='+(Date.now()-started)+' requestId='+String(requestId||''));
   if(code<200||code>=300){
    const rawBody=response.getContentText();
