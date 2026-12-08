@@ -62,7 +62,7 @@ function doPost(e){
   try{CacheService.getScriptCache().put('cp25c08_result_'+requestId,JSON.stringify(result),21600);}
   catch(cacheErr){result={ok:false,message:'Could not store the request result: '+String(cacheErr.message||cacheErr)};}
  }
- return ContentService.createTextOutput('CP25C08 request processed.').setMimeType(ContentService.MimeType.TEXT);
+ return bridge_(result,requestId);
 }
 function saveSubmission_(p){
  const reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),section=clean_(p.studentClass,60);
