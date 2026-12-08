@@ -39,9 +39,30 @@ function doPost(e){
  const started=Date.now();
  let requestId='',result,action='';
  try{
-  const raw=e&&e.parameter&&e.parameter.payload;
-  if(!raw)throw new Error('Missing request payload.');
-  const p=JSON.parse(raw);
+  // Accept the Apps Script form parameter and common POST-body encodings.
+  // Some web-app POST routes expose the body in postData even when e.parameter is empty.
+  let raw=e&&e.parameter&&e.parameter.payload;
+  const postData=e&&e.postData;
+  if(!raw&&postData&&typeof postData.contents==='string'){
+   const body=postData.contents;
+   const contentType=String(postData.type||'').toLowerCase();
+   if(contentType.indexOf('application/json')>=0){
+    raw=body;
+   }else{
+    const match=body.match(/(?:^|&)payload=([^&]*)/);
+    if(match){
+     try{raw=decodeURIComponent(match[1].replace(/\\+/g,' '));}
+     catch(decodeErr){raw=match[1];}
+    }else if(body.trim().charAt(0)==='{'){
+     raw=body;
+    }
+   }
+  }
+  if(!raw){
+   Logger.log('[CP25C08_DIAG] Missing payload; parameterKeys='+Object.keys((e&&e.parameter)||{}).join(',')+' postDataType='+String(postData&&postData.type||'')+' postDataLength='+String(postData&&postData.contents?postData.contents.length:0));
+   throw new Error('Missing request payload. The website POST body did not contain a payload field.');
+  }
+  const p=typeof raw==='string'?JSON.parse(raw):raw;
   requestId=String(p.requestId||'');
   if(!/^[A-Za-z0-9_-]{8,100}$/.test(requestId))throw new Error('Missing or invalid request ID.');
   action=String(p.action||'');
