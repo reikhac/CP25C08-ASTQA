@@ -36,14 +36,16 @@ function doGet(e){
  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e){
- let requestId='',result;
+ const started=Date.now();
+ let requestId='',result,action='';
  try{
   const raw=e&&e.parameter&&e.parameter.payload;
   if(!raw)throw new Error('Missing request payload.');
   const p=JSON.parse(raw);
   requestId=String(p.requestId||'');
   if(!/^[A-Za-z0-9_-]{8,100}$/.test(requestId))throw new Error('Missing or invalid request ID.');
-  const action=String(p.action||'');
+  action=String(p.action||'');
+  Logger.log('[CP25C08_DIAG] doPost received action='+action+' requestId='+requestId+' payloadLength='+raw.length);
   switch(action){
    case 'submit':result=saveSubmission_(p);break;
    case 'records':result=getRecords_(p);break;
@@ -54,10 +56,18 @@ function doPost(e){
    case 'facultySubmissions':result=facultySubmissions_(p);break;
    case 'releaseResult':result=releaseResult_(p);break;
    case 'releasedResult':result=releasedResult_(p);break;
-   case 'ask':result=askClassQuestion_(p);break;
+   case 'ask':
+    Logger.log('[CP25C08_DIAG] ask route entered requestId='+requestId);
+    result=askClassQuestion_(p,requestId);
+    Logger.log('[CP25C08_DIAG] ask route returned ok='+Boolean(result&&result.ok)+' requestId='+requestId);
+    break;
    default:result={ok:false,message:'Unknown action.'};
   }
- }catch(err){result={ok:false,message:String(err.message||err)};}
+ }catch(err){
+  Logger.log('[CP25C08_DIAG] doPost ERROR action='+action+' requestId='+requestId+' elapsedMs='+(Date.now()-started)+' error='+String(err&&err.stack||err));
+  result={ok:false,message:String(err.message||err)};
+ }
+ Logger.log('[CP25C08_DIAG] doPost completed action='+action+' requestId='+requestId+' elapsedMs='+(Date.now()-started)+' resultOk='+Boolean(result&&result.ok));
  if(requestId){
   try{CacheService.getScriptCache().put('cp25c08_result_'+requestId,JSON.stringify(result),21600);}
   catch(cacheErr){result={ok:false,message:'Could not store the request result: '+String(cacheErr.message||cacheErr)};}
@@ -112,15 +122,34 @@ function releasedResult_(p){
  if(!r)return{ok:false,message:'No released result matches those details yet.'};
  return{ok:true,result:{assignmentTitle:r['Assignment Title'],fileName:r['File Name'],marks:r.Marks,feedback:r['Faculty Feedback'],releasedAt:r['Released At']}};
 }
-function askClassQuestion_(p){
- const question=clean_(p.question,1200);if(!question)return{ok:false,message:'Enter a course-related question.'};
- const key=PropertiesService.getScriptProperties().getProperty(CFG.geminiProperty);if(!key)return{ok:false,message:'AI doubt clarification is not configured yet. The course administrator must add GEMINI_API_KEY in Apps Script Script Properties.'};
+function askClassQuestion_(p,requestId){
+ const started=Date.now();
+ Logger.log('[CP25C08_DIAG] askClassQuestion_ START requestId='+String(requestId||''));
+ const question=clean_(p.question,1200);
+ if(!question){Logger.log('[CP25C08_DIAG] ask stopped: empty question');return{ok:false,message:'Enter a course-related question.'};}
+ const key=PropertiesService.getScriptProperties().getProperty(CFG.geminiProperty);
+ Logger.log('[CP25C08_DIAG] Gemini key configured='+Boolean(key)+' questionLength='+question.length+' requestId='+String(requestId||''));
+ if(!key)return{ok:false,message:'AI doubt clarification is not configured yet. The course administrator must add GEMINI_API_KEY in Apps Script Script Properties.'};
  const prompt='You are a teaching assistant for CP25C08 Advanced Software Testing and Quality Assurance (M.E. Computer Science and Engineering). Answer the student question accurately and clearly. Explain concepts step by step, use a small example where helpful, and do not invent syllabus-specific facts. If uncertain, say so. Student question: '+question;
  const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key);
- const response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify({contents:[{parts:[{text:prompt}]}]}),muteHttpExceptions:true});
- const code=response.getResponseCode();if(code<200||code>=300)return{ok:false,message:'AI service returned an error ('+code+'). Check the API key and quota.'};
- const data=JSON.parse(response.getContentText()),answer=data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts.map(x=>x.text||'').join('\n');
- return answer?{ok:true,answer}:{ok:false,message:'The AI service did not return an answer.'};
+ Logger.log('[CP25C08_DIAG] Gemini fetch START requestId='+String(requestId||''));
+ try{
+  const response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify({contents:[{parts:[{text:prompt}]}]}),muteHttpExceptions:true});
+  const code=response.getResponseCode();
+  Logger.log('[CP25C08_DIAG] Gemini fetch END status='+code+' elapsedMs='+(Date.now()-started)+' requestId='+String(requestId||''));
+  if(code<200||code>=300){
+   const body=response.getContentText().slice(0,1200);
+   Logger.log('[CP25C08_DIAG] Gemini HTTP ERROR body='+body);
+   return{ok:false,message:'AI service returned an error ('+code+'). Check the API key and quota.'};
+  }
+  const data=JSON.parse(response.getContentText());
+  const answer=data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts.map(x=>x.text||'').join('\n');
+  Logger.log('[CP25C08_DIAG] Gemini parsed answer='+Boolean(answer)+' elapsedMs='+(Date.now()-started)+' requestId='+String(requestId||''));
+  return answer?{ok:true,answer}:{ok:false,message:'The AI service did not return an answer.'};
+ }catch(err){
+  Logger.log('[CP25C08_DIAG] Gemini EXCEPTION elapsedMs='+(Date.now()-started)+' requestId='+String(requestId||'')+' error='+String(err&&err.stack||err));
+  return{ok:false,message:'Gemini request failed: '+String(err.message||err)};
+ }
 }
 function requireFaculty_(pin){const saved=PropertiesService.getScriptProperties().getProperty(CFG.pinProperty);if(!saved||String(pin||'')!==saved)throw new Error('Faculty PIN is incorrect or has not been configured.');}
 function db_(){const id=PropertiesService.getScriptProperties().getProperty(CFG.spreadsheetProperty);if(!id)throw new Error('Run setupCP25C08() first.');return SpreadsheetApp.openById(id);}
