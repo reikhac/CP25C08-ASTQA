@@ -22,6 +22,15 @@
 <script>
 const ENDPOINT='https://script.google.com/macros/s/AKfycbwgW4I1dRWqzU8q9BOX-dIWUBtyWQ9LmFSAIysRg7ImAEGWEuo0sdlYb4QFwltkg24l/exec';
 const $=id=>document.getElementById(id);let pin='',pending={},assignments=[];
+window.addEventListener('message',event=>{
+  const message=event.data;
+  if(!message||message.type!=='CP25C08_CLASS_AGENT_RESULT'||!message.requestId)return;
+  const request=pending[message.requestId];
+  if(!request)return;
+  clearTimeout(request.timer);
+  delete pending[message.requestId];
+  request.done(message.data||{ok:false,message:'The server returned an empty response.'});
+});
 function call(action,data={},done){
   if(!ENDPOINT||ENDPOINT.startsWith('PASTE_')){(done||(()=>{}))({ok:false,message:'The course administrator must configure the Apps Script endpoint.'});return;}
   const id='cp25c08_'+Date.now()+'_'+Math.random().toString(36).slice(2,12);
@@ -29,28 +38,21 @@ function call(action,data={},done){
   const form=$('agentRequest');
   $('reqPayload').value=JSON.stringify(payload);
   form.action=ENDPOINT;
-  let finished=false,attempts=0;
-  const finish=result=>{if(finished)return;finished=true;(done||(()=>{}))(result||{ok:false,message:'Apps Script returned an empty response.'});};
-  try{form.submit();}catch(err){finish({ok:false,message:'Could not send request to Apps Script: '+err.message});return;}
-  const poll=()=>{
-    if(finished)return;
-    attempts++;
-    const cb='cp25c08Result_'+id.replace(/[^A-Za-z0-9_]/g,'');
-    const script=document.createElement('script');
-    let settled=false,watchdog;
-    const cleanup=()=>{if(settled)return;settled=true;clearTimeout(watchdog);delete window[cb];script.remove();};
-    const retry=()=>{cleanup();if(!finished&&attempts<90)setTimeout(poll,1000);else if(!finished)finish({ok:false,message:'Apps Script did not return a result after 90 seconds. Check Apps Script Executions for the request and verify the deployed version.'});};
-    window[cb]=result=>{
-      cleanup();
-      if(result&&result.pending){if(attempts<90)setTimeout(poll,1000);else finish({ok:false,message:'The request is still processing. Check Apps Script Executions before submitting it again.'});return;}
-      finish(result||{ok:false,message:'Apps Script returned an empty result.'});
-    };
-    script.onerror=retry;
-    script.src=ENDPOINT+(ENDPOINT.includes('?')?'&':'?')+'action=apiResult&id='+encodeURIComponent(id)+'&callback='+cb+'&_='+Date.now();
-    document.head.appendChild(script);
-    watchdog=setTimeout(()=>{if(!settled)retry();},8000);
+  const finish=done||(()=>{});
+  pending[id]={
+    done:finish,
+    timer:setTimeout(()=>{
+      if(!pending[id])return;
+      delete pending[id];
+      finish({ok:false,message:'The Apps Script request timed out. Please try again. If the issue continues, the administrator must check the Apps Script deployment and execution log.'});
+    },120000)
   };
-  setTimeout(poll,900);
+  try{form.submit();}
+  catch(err){
+    clearTimeout(pending[id].timer);
+    delete pending[id];
+    finish({ok:false,message:'Could not send request to Apps Script: '+err.message});
+  }
 }
 function showTab(which){const f=which==='faculty';$('faculty').classList.toggle('active',f);$('student').classList.toggle('active',!f);$('facultyTab').setAttribute('aria-selected',String(f));$('studentTab').setAttribute('aria-selected',String(!f));}
 $('facultyTab').onclick=()=>showTab('faculty');$('studentTab').onclick=()=>showTab('student');
