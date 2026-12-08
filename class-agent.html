@@ -31,6 +31,15 @@ window.addEventListener('message',event=>{
   delete pending[message.requestId];
   request.done(message.data||{ok:false,message:'The server returned an empty response.'});
 });
+function finishRequest(id,data){
+  const request=pending[id];
+  if(!request)return;
+  clearTimeout(request.timer);
+  clearInterval(request.pollTimer);
+  if(request.script&&request.script.parentNode)request.script.parentNode.removeChild(request.script);
+  delete pending[id];
+  request.done(data||{ok:false,message:'The server returned an empty response.'});
+}
 function call(action,data={},done){
   if(!ENDPOINT||ENDPOINT.startsWith('PASTE_')){(done||(()=>{}))({ok:false,message:'The course administrator must configure the Apps Script endpoint.'});return;}
   const id='cp25c08_'+Date.now()+'_'+Math.random().toString(36).slice(2,12);
@@ -41,18 +50,43 @@ function call(action,data={},done){
   const finish=done||(()=>{});
   pending[id]={
     done:finish,
-    timer:setTimeout(()=>{
-      if(!pending[id])return;
-      delete pending[id];
-      finish({ok:false,message:'The Apps Script request timed out. Please try again. If the issue continues, the administrator must check the Apps Script deployment and execution log.'});
-    },120000)
+    timer:setTimeout(()=>finishRequest(id,{ok:false,message:'The Apps Script request timed out after 90 seconds. Check the Apps Script execution log and deployment.'}),90000),
+    pollTimer:null,
+    script:null
   };
+  // Primary transport: submit the POST through the hidden iframe.
   try{form.submit();}
-  catch(err){
-    clearTimeout(pending[id].timer);
-    delete pending[id];
-    finish({ok:false,message:'Could not send request to Apps Script: '+err.message});
-  }
+  catch(err){finishRequest(id,{ok:false,message:'Could not send request to Apps Script: '+err.message});return;}
+
+  // Reliable fallback: retrieve the result cached by doPost through the existing doGet apiResult route.
+  // This avoids depending solely on postMessage from the Apps Script HTML iframe.
+  let attempts=0;
+  const poll=()=>{
+    if(!pending[id])return;
+    attempts++;
+    const callbackName='cp25c08_cb_'+id.replace(/[^A-Za-z0-9_$]/g,'_');
+    const script=document.createElement('script');
+    pending[id].script=script;
+    window[callbackName]=result=>{
+      try{
+        if(result&&!result.pending){finishRequest(id,result);return;}
+      }finally{
+        try{delete window[callbackName];}catch(e){window[callbackName]=undefined;}
+        if(script.parentNode)script.parentNode.removeChild(script);
+        if(pending[id])pending[id].script=null;
+      }
+    };
+    script.onerror=()=>{
+      try{delete window[callbackName];}catch(e){window[callbackName]=undefined;}
+      if(script.parentNode)script.parentNode.removeChild(script);
+      if(pending[id])pending[id].script=null;
+    };
+    script.src=ENDPOINT+'?action=apiResult&id='+encodeURIComponent(id)+'&callback='+encodeURIComponent(callbackName)+'&t='+Date.now();
+    document.body.appendChild(script);
+  };
+  // Give doPost a moment to store the result before the first lookup.
+  setTimeout(poll,1200);
+  pending[id].pollTimer=setInterval(poll,2200);
 }
 function showTab(which){const f=which==='faculty';$('faculty').classList.toggle('active',f);$('student').classList.toggle('active',!f);$('facultyTab').setAttribute('aria-selected',String(f));$('studentTab').setAttribute('aria-selected',String(!f));}
 $('facultyTab').onclick=()=>showTab('faculty');$('studentTab').onclick=()=>showTab('student');
