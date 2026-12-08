@@ -138,9 +138,16 @@ function askClassQuestion_(p,requestId){
   const code=response.getResponseCode();
   Logger.log('[CP25C08_DIAG] Gemini fetch END status='+code+' elapsedMs='+(Date.now()-started)+' requestId='+String(requestId||''));
   if(code<200||code>=300){
-   const body=response.getContentText().slice(0,1200);
-   Logger.log('[CP25C08_DIAG] Gemini HTTP ERROR body='+body);
-   return{ok:false,message:'AI service returned an error ('+code+'). Check the API key and quota.'};
+   const rawBody=response.getContentText();
+   Logger.log('[CP25C08_DIAG] Gemini HTTP ERROR body='+rawBody.slice(0,1200));
+   let detail='No additional error details were returned.';
+   try{
+    const parsedError=JSON.parse(rawBody);
+    detail=String((parsedError.error&&parsedError.error.message)||parsedError.message||detail).slice(0,700);
+   }catch(parseErr){
+    if(rawBody)detail=rawBody.slice(0,700);
+   }
+   return{ok:false,message:'Gemini API HTTP '+code+': '+detail};
   }
   const data=JSON.parse(response.getContentText());
   const answer=data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts.map(x=>x.text||'').join('\n');
