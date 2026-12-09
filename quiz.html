@@ -16,9 +16,10 @@ h1,h2{font-family:var(--head)}h1{font-size:clamp(2rem,5vw,2.7rem);margin:.4rem 0
 .actions{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:1rem}.primary{border:0;border-radius:7px;background:var(--accent);color:white;padding:.65rem 1rem;font-weight:650}.primary:disabled{opacity:.45;cursor:not-allowed}.feedback{margin-top:.8rem;padding:.65rem .8rem;border-radius:7px;background:var(--soft);min-height:2.5rem}.stats{display:flex;gap:1rem;flex-wrap:wrap;margin:.7rem 0}.stats strong{font-variant-numeric:tabular-nums}.board{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--line)}.board ol{padding-left:1.5rem}.board li{padding:.15rem 0;color:var(--muted)}.result{border:1px solid var(--line);border-radius:9px;padding:1rem;margin-top:.8rem;background:var(--soft)}.hidden{display:none}.small{font-size:.85rem;color:var(--muted)}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 \np, li { text-align: justify; text-justify: inter-word; }\n.course-brand{white-space:nowrap;font-size:clamp(.55rem,1.35vw,1rem);letter-spacing:.015em;max-width:100%;flex-shrink:1}\n
 header .wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.65rem}.course-brand{display:block;width:100%;white-space:nowrap}header nav{width:100%}
-</style><link rel="stylesheet" href="site-theme.css?v=1">\n</head>
+</style><link rel="stylesheet" href="site-theme.css?v=1">
+</head>
 <body>
-<header><div class="wrap"><span class="brand course-brand">CP25C08 · ADVANCED SOFTWARE TESTING AND QUALITY ASSURANCE</span><div><a class="back" href="index.html">← Course page</a> <button class="theme" id="theme">Theme</button></div></div></header>
+<header><div class="wrap"><span class="brand course-brand">CP25C08 · ADVANCED SOFTWARE TESTING AND QUALITY ASSURANCE</span><div><a class="back" href="index.html">← Course page</a></div></div></header>
 <main class="wrap">
 <h1>Unit-wise formative quizzes</h1>
 <p class="lead">Select a unit heading to open its five-question quiz. Each question has a 20-second timer. Earn 100 points for a correct answer plus a speed bonus of up to 50 points. Consecutive correct answers activate streak multipliers.</p>
@@ -75,4 +76,5 @@ function startQuiz(unit,host,boardHost){let index=0,score=0,streak=0,remaining=2
 function complete(){clearInterval(timer);const badge=score>=600?"Gold":score>=400?"Silver":score>0?"Bronze":"No badge";host.innerHTML='<div class="result"><h2>Unit '+unit.id+' quiz completed</h2><p><strong>'+score+' points</strong> · <strong>'+badge+'</strong> badge</p><p>You answered '+answered+' of 5 questions. Review the feedback above while attempting each question to reinforce the concepts.</p><button class="primary" id="again">Retake this unit</button></div>';saveBoard(unit.id,score,badge);drawBoard(unit.id,boardHost);host.querySelector("#again").addEventListener("click",()=>{score=0;streak=0;index=0;answered=0;render()});}
 drawBoard(unit.id,boardHost);render();}
 document.getElementById("theme").addEventListener("click",()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";if(r.dataset.theme==="light")r.style.colorScheme="light";});
-</script><script src="site-shell.js?v=1"></script>\n</body></html>
+</script><script src="site-shell.js?v=1"></script>
+</body></html>
