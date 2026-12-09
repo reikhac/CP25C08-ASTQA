@@ -123,7 +123,7 @@ function createAssignment_(p){
 function submitAssignment_(p){
  const id=clean_(p.assignmentId,60),reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),fileName=clean_(p.fileName,180),mime=clean_(p.mimeType,100),b64=String(p.fileData||'');
  if(!id||!reg||!name||!fileName||!b64)return{ok:false,message:'Complete the student details, select an assignment and attach a file.'};
- const assignment=db_().getSheetByName('Assignments');const a=rowsAsObjects_(assignment).find(x=>x['Assignment ID']===id&&String(x.Published)==='TRUE');if(!a)return{ok:false,message:'This assignment is not available.'};
+ const assignment=db_().getSheetByName('Assignments');const a=rowsAsObjects_(assignment).find(x=>String(x['Assignment ID']).trim()===id&&String(x.Published).trim().toUpperCase()==='TRUE');if(!a)return{ok:false,message:'This assignment is not available.'};
  const allowed=['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/zip','application/x-zip-compressed'];
  if(!allowed.includes(mime))return{ok:false,message:'File type not accepted. Upload PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX or ZIP.'};
  if(b64.length>7200000)return{ok:false,message:'File is larger than the 5 MB limit. Please compress it or upload a smaller file.'};
