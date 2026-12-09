@@ -5,8 +5,8 @@ body{margin:0!important;background:var(--kcet-paper)!important;color:var(--kcet-
 h1,h2,h3,h4{font-family:'Literata','Noto Sans Tamil',Georgia,serif!important;color:var(--kcet-ink)}
 a{color:var(--kcet-green)}
 .kcet-site-header{position:relative;z-index:20;background:#fff;border-bottom:1px solid var(--kcet-rule);box-shadow:0 2px 8px rgba(20,33,61,.06)}
-.kcet-banner{display:block;max-width:1120px;margin:0 auto;padding:10px 20px}
-.kcet-banner img{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;object-position:left center}
+.kcet-banner{display:flex;justify-content:center;align-items:center;max-width:1120px;margin:0 auto;padding:10px 20px}
+.kcet-banner img{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;object-position:center center}
 .kcet-nav{background:var(--kcet-navy);border-bottom:4px solid var(--kcet-green)}
 .kcet-nav-inner{max-width:1120px;margin:auto;padding:0 18px;display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .kcet-nav a{display:block;padding:13px 14px;color:#fff!important;text-decoration:none!important;font-weight:700;font-size:15px;border-bottom:3px solid transparent}
