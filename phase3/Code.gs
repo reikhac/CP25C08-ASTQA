@@ -80,6 +80,7 @@ function doPost(e){
    case 'createAssignment':result=createAssignment_(p);break;
    case 'submitAssignment':result=submitAssignment_(p);break;
    case 'facultySubmissions':result=facultySubmissions_(p);break;
+   case 'generateAssignmentFeedback':result=generateAssignmentFeedback_(p);break;
    case 'releaseResult':result=releaseResult_(p);break;
    case 'releasedResult':result=releasedResult_(p);break;
    case 'ask':
@@ -147,7 +148,60 @@ function submitAssignment_(p){
  ss.getSheetByName('Assignment Submissions').appendRow([sid,new Date(),id,rowObject.Title,reg,name,fileName,mime,file.getId(),file.getUrl(),receipt,'Submitted','','','']);
  return{ok:true,message:'File submitted. Save your receipt code to check the result.',receiptCode:receipt,submissionId:sid};
 }
-function facultySubmissions_(p){requireFaculty_(p.pin);const sh=db_().getSheetByName('Assignment Submissions');const list=sh?rowsAsObjects_(sh):[],as=rowsAsObjects_(db_().getSheetByName('Assignments'));list.forEach(x=>{const a=as.find(y=>y['Assignment ID']===x['Assignment ID']);x['Maximum Marks']=a?a['Maximum Marks']:'';});return{ok:true,submissions:list};}
+function ensureReviewColumns_(sh){
+ const required=['AI Suggested Marks','AI Feedback','AI Evaluation Status'];
+ const headers=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String);
+ required.forEach(h=>{if(!headers.includes(h)){sh.getRange(1,sh.getLastColumn()+1).setValue(h);headers.push(h);}});
+ return headers;
+}
+function facultySubmissions_(p){
+ requireFaculty_(p.pin);
+ const sh=db_().getSheetByName('Assignment Submissions');
+ if(!sh)return{ok:true,submissions:[]};
+ ensureReviewColumns_(sh);
+ const list=rowsAsObjects_(sh),as=rowsAsObjects_(db_().getSheetByName('Assignments'));
+ list.forEach(x=>{const a=as.find(y=>y['Assignment ID']===x['Assignment ID']);x['Maximum Marks']=a?a['Maximum Marks']:'';});
+ return{ok:true,submissions:list};
+}
+function generateAssignmentFeedback_(p){
+ requireFaculty_(p.pin);
+ const sid=clean_(p.submissionId,100),sh=db_().getSheetByName('Assignment Submissions');
+ if(!sid||!sh)return{ok:false,message:'Submission not found.'};
+ const headers=ensureReviewColumns_(sh),values=sh.getDataRange().getValues(),rowIndex=values.findIndex((r,i)=>i>0&&String(r[headers.indexOf('Submission ID')])===sid);
+ if(rowIndex<1)return{ok:false,message:'Submission not found.'};
+ const row=values[rowIndex],obj=Object.fromEntries(headers.map((h,i)=>[h,row[i]]));
+ const assignment=rowsAsObjects_(db_().getSheetByName('Assignments')).find(a=>String(a['Assignment ID'])===String(obj['Assignment ID']));
+ if(!assignment)return{ok:false,message:'The original assignment details could not be found.'};
+ const key=PropertiesService.getScriptProperties().getProperty(CFG.geminiProperty);
+ if(!key)return{ok:false,message:'Configure GEMINI_API_KEY in Apps Script Script Properties before generating AI feedback.'};
+ let textContent='';
+ try{
+  if(typeof Drive==='undefined'||!Drive.Files)throw new Error('Enable the Advanced Google service “Drive API” (v2) in Apps Script Services.');
+  const source=DriveApp.getFileById(String(obj['Drive File ID']));
+  const blob=source.getBlob();
+  const resource={title:'CP25C08_AI_READ_'+sid,mimeType:'application/vnd.google-apps.document'};
+  const converted=Drive.Files.insert(resource,blob,{convert:true,ocr:true,ocrLanguage:'en'});
+  try{textContent=DocumentApp.openById(converted.id).getBody().getText();}
+  finally{try{DriveApp.getFileById(converted.id).setTrashed(true);}catch(cleanupErr){}}
+ }catch(err){return{ok:false,message:'Could not extract the uploaded document. '+String(err.message||err)};}
+ textContent=String(textContent||'').trim().slice(0,28000);
+ if(textContent.length<30)return{ok:false,message:'The uploaded file did not yield enough readable text for evaluation. Check that it contains selectable text or a clear scan.'};
+ const max=Number(assignment['Maximum Marks'])||0;
+ const rubric=String(assignment.Rubric||'').trim()||'No separate rubric supplied. Use the assignment description and maximum marks.';
+ const prompt='You are an academic assessment assistant. Evaluate ONLY the student response text provided. Do not assume missing content. Assignment title: '+assignment.Title+'\\nAssignment instructions: '+assignment.Description+'\\nMaximum marks: '+max+'\\nFaculty rubric: '+rubric+'\\nStudent: '+obj['Student Name']+' ('+obj['Register Number']+')\\nStudent submission text:\\n'+textContent+'\\nReturn valid JSON only with keys suggestedMarks (number from 0 to '+max+'), strengths (array of concise strings), improvements (array of concise strings), criterionFeedback (array of objects with criterion and comment), overallFeedback (string), confidence (low/medium/high). Be fair, specific, constructive. If the extracted content is incomplete or irrelevant, reflect that and lower confidence. Suggested marks are advisory only; faculty makes the final decision.';
+ const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key='+encodeURIComponent(key);
+ const response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}}),muteHttpExceptions:true});
+ if(response.getResponseCode()<200||response.getResponseCode()>=300)return{ok:false,message:'Gemini API HTTP '+response.getResponseCode()+': '+response.getContentText().slice(0,500)};
+ const data=JSON.parse(response.getContentText()),answer=data.candidates&&data.candidates[0]&&data.candidates[0].content.parts.map(x=>x.text||'').join('');
+ if(!answer)return{ok:false,message:'AI did not return an evaluation.'};
+ let evaluation;try{evaluation=JSON.parse(answer);}catch(e){return{ok:false,message:'AI returned an unreadable evaluation. Please retry.'};}
+ const marks=Number(evaluation.suggestedMarks);
+ if(!Number.isFinite(marks)||marks<0||marks>max)return{ok:false,message:'AI returned marks outside the assignment maximum. Please retry.'};
+ const feedback='AI SUGGESTED FEEDBACK (faculty review required)\\nStrengths: '+(evaluation.strengths||[]).join('; ')+'\\nAreas to improve: '+(evaluation.improvements||[]).join('; ')+'\\nCriterion feedback: '+(evaluation.criterionFeedback||[]).map(x=>x.criterion+': '+x.comment).join(' | ')+'\\nOverall: '+String(evaluation.overallFeedback||'')+'\\nAI confidence: '+String(evaluation.confidence||'not stated');
+ const colMarks=headers.indexOf('AI Suggested Marks')+1,colFeedback=headers.indexOf('AI Feedback')+1,colStatus=headers.indexOf('AI Evaluation Status')+1;
+ sh.getRange(rowIndex+1,colMarks).setValue(marks);sh.getRange(rowIndex+1,colFeedback).setValue(feedback);sh.getRange(rowIndex+1,colStatus).setValue('AI draft – awaiting faculty verification');
+ return{ok:true,suggestedMarks:marks,feedback,confidence:evaluation.confidence||'not stated',message:'AI evaluation generated. Verify the document and edit the marks and feedback before approval.'};
+}
 function releaseResult_(p){
  requireFaculty_(p.pin);const sid=clean_(p.submissionId,80),marks=Number(p.marks),feedback=clean_(p.feedback,2000);
  if(!sid||!Number.isFinite(marks)||marks<0||!feedback)return{ok:false,message:'Enter valid marks and feedback before releasing.'};
