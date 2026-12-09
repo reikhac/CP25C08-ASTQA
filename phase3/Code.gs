@@ -121,16 +121,30 @@ function createAssignment_(p){
  const id='ASTQA-'+Utilities.getUuid().slice(0,8).toUpperCase();sh.appendRow([id,new Date(),title,unit,desc,due,max,rubric,true]);return{ok:true,message:'Assignment published.',assignmentId:id};
 }
 function submitAssignment_(p){
- const id=clean_(p.assignmentId,60),reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),fileName=clean_(p.fileName,180),mime=clean_(p.mimeType,100),b64=String(p.fileData||'');
+ const id=clean_(p.assignmentId,100),reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),fileName=clean_(p.fileName,180),mime=clean_(p.mimeType,100),b64=String(p.fileData||'');
  if(!id||!reg||!name||!fileName||!b64)return{ok:false,message:'Complete the student details, select an assignment and attach a file.'};
- const assignment=db_().getSheetByName('Assignments');const a=rowsAsObjects_(assignment).find(x=>String(x['Assignment ID']).trim()===id&&String(x.Published).trim().toUpperCase()==='TRUE');if(!a)return{ok:false,message:'This assignment is not available.'};
+ const ss=db_(),assignment=ss.getSheetByName('Assignments');
+ if(!assignment||assignment.getLastRow()<2)return{ok:false,message:'No assignment records were found in the configured spreadsheet.'};
+ const values=assignment.getDataRange().getValues(),headers=values.shift().map(h=>String(h).trim());
+ const idCol=headers.indexOf('Assignment ID'),titleCol=headers.indexOf('Title'),publishedCol=headers.indexOf('Published');
+ if(idCol<0||publishedCol<0)return{ok:false,message:'The Assignments sheet is missing the Assignment ID or Published column. Check its header row.'};
+ const norm=v=>String(v==null?'':v).trim().toUpperCase();
+ const matches=values.map(row=>({row,id:String(row[idCol]==null?'':row[idCol]).trim(),published:row[publishedCol]}))
+   .filter(x=>norm(x.id)===norm(id));
+ const aRow=matches.find(x=>x.published===true||norm(x.published)==='TRUE');
+ if(!aRow){
+   const publishedCount=values.filter(row=>row[publishedCol]===true||norm(row[publishedCol])==='TRUE').length;
+   const title=matches.length&&titleCol>=0?String(matches[0].row[titleCol]||''):'';
+   return{ok:false,message:'Assignment matching failed. Selected ID: '+id+'. Matching rows: '+matches.length+'. Published assignments in this spreadsheet: '+publishedCount+'. '+(matches.length?'The matching assignment is not marked Published.':'The selected ID is not present in this spreadsheet. Please refresh the assignment list and select it again.')};
+ }
+ const rowObject=Object.fromEntries(headers.map((h,i)=>[h,aRow.row[i] instanceof Date?aRow.row[i].toISOString():aRow.row[i]]));
  const allowed=['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/zip','application/x-zip-compressed'];
  if(!allowed.includes(mime))return{ok:false,message:'File type not accepted. Upload PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX or ZIP.'};
  if(b64.length>7200000)return{ok:false,message:'File is larger than the 5 MB limit. Please compress it or upload a smaller file.'};
  const bytes=Utilities.base64Decode(b64),blob=Utilities.newBlob(bytes,mime,fileName),folder=DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(CFG.folderProperty)||'');
  const file=folder.createFile(blob);file.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.VIEW);
  const receipt=Utilities.getUuid().replace(/-/g,'').slice(0,16).toUpperCase(),sid=Utilities.getUuid();
- db_().getSheetByName('Assignment Submissions').appendRow([sid,new Date(),id,a.Title,reg,name,fileName,mime,file.getId(),file.getUrl(),receipt,'Submitted','','','']);
+ ss.getSheetByName('Assignment Submissions').appendRow([sid,new Date(),id,rowObject.Title,reg,name,fileName,mime,file.getId(),file.getUrl(),receipt,'Submitted','','','']);
  return{ok:true,message:'File submitted. Save your receipt code to check the result.',receiptCode:receipt,submissionId:sid};
 }
 function facultySubmissions_(p){requireFaculty_(p.pin);const sh=db_().getSheetByName('Assignment Submissions');const list=sh?rowsAsObjects_(sh):[],as=rowsAsObjects_(db_().getSheetByName('Assignments'));list.forEach(x=>{const a=as.find(y=>y['Assignment ID']===x['Assignment ID']);x['Maximum Marks']=a?a['Maximum Marks']:'';});return{ok:true,submissions:list};}
