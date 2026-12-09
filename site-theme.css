@@ -1,0 +1,23 @@
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:wght@500;600;700&display=swap');
+:root{--kcet-ink:#14213d;--kcet-muted:#44506b;--kcet-paper:#f6f8fc;--kcet-white:#fff;--kcet-rule:#d5dcea;--kcet-navy:#1f3864;--kcet-green:#176b50;--kcet-green-dark:#10543f;--kcet-gold:#c98512}
+*{box-sizing:border-box}
+body{margin:0!important;background:var(--kcet-paper)!important;color:var(--kcet-ink)!important;font-family:'Atkinson Hyperlegible','Noto Sans Tamil',system-ui,sans-serif!important;font-size:17px;line-height:1.6}
+h1,h2,h3,h4{font-family:'Literata','Noto Sans Tamil',Georgia,serif!important;color:var(--kcet-ink)}
+a{color:var(--kcet-green)}
+.kcet-site-header{position:relative;z-index:20;background:#fff;border-bottom:1px solid var(--kcet-rule);box-shadow:0 2px 8px rgba(20,33,61,.06)}
+.kcet-banner{display:block;max-width:1120px;margin:0 auto;padding:10px 20px}
+.kcet-banner img{display:block;width:100%;height:auto;max-height:116px;object-fit:contain;object-position:left center}
+.kcet-nav{background:var(--kcet-navy);border-bottom:4px solid var(--kcet-green)}
+.kcet-nav-inner{max-width:1120px;margin:auto;padding:0 18px;display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.kcet-nav a{display:block;padding:13px 14px;color:#fff!important;text-decoration:none!important;font-weight:700;font-size:15px;border-bottom:3px solid transparent}
+.kcet-nav a:hover,.kcet-nav a[aria-current=page]{background:var(--kcet-green);border-bottom-color:#d6e9df}
+.kcet-content{max-width:1120px;margin:0 auto;padding:24px 20px}
+main{max-width:1120px;margin-left:auto!important;margin-right:auto!important}
+.card,.unit,.panel,.workspace,.hero,.facts,.intro,.quiz-meta{border-radius:10px}
+button,.tabs button,.primary{background:var(--kcet-green)!important;color:#fff!important;border:1px solid var(--kcet-green)!important;border-radius:6px!important}
+button:hover,.tabs button:hover{background:var(--kcet-green-dark)!important}
+input,select,textarea{border:1px solid #b8c5d8!important;border-radius:5px!important}
+table th{background:#e9eef7!important;color:var(--kcet-ink)}
+footer{background:var(--kcet-navy);color:#fff}
+.legacy-header{display:none!important}
+@media(max-width:680px){.kcet-banner{padding:8px 12px}.kcet-banner img{max-height:82px}.kcet-nav-inner{padding:0 8px}.kcet-nav a{padding:10px 9px;font-size:14px}.kcet-content{padding:16px 12px}}
