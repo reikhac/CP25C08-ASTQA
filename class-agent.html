@@ -12,7 +12,7 @@
 <div id="facultyTools" hidden>
 <div class="card"><h2>Publish an assignment</h2><div class="grid"><div class="field"><label for="aTitle">Assignment title</label><input id="aTitle" maxlength="160"></div><div class="field"><label for="aUnit">Unit</label><select id="aUnit"><option>Unit I</option><option>Unit II</option><option>Unit III</option><option>Unit IV</option><option>Unit V</option><option>Unit VI</option><option>General</option></select></div><div class="field"><label for="aDue">Due date</label><input id="aDue" type="date"></div><div class="field"><label for="aMax">Maximum marks</label><input id="aMax" type="number" min="1" max="100" value="30"></div></div><div class="field"><label for="aDesc">Instructions / description</label><textarea id="aDesc"></textarea></div><div class="field"><label for="aRubric">Assessment rubric (optional)</label><textarea id="aRubric" placeholder="Criteria and mark distribution"></textarea></div><button id="publish" class="primary">Publish assignment</button><div id="publishStatus" class="notice" role="status"></div></div>
 <div class="card"><div class="row"><h2 style="margin-right:auto">Published Assignments</h2><button id="loadFacultyAssignments">Refresh published assignments</button></div><div id="facultyAssignmentList"><p class="muted">Refresh to view assignments already published.</p></div></div>
-<div class="card"><h2>Class Summary</h2><p class="muted">Automatically loaded using your Faculty Workspace access. No additional PIN is required.</p><iframe id="facultyDashboardFrame" title="Faculty Assessment Dashboard" src="faculty.html?embed=1&v=3" style="width:100%;height:760px;border:1px solid #d5dcea;border-radius:8px;background:#fff"></iframe></div>
+<div class="card"><h2>Class Summary</h2><div id="classSummaryStats" class="grid">Class summary will appear after faculty access.</div><div class="scroll" style="margin-top:14px"><table><thead><tr><th>Date</th><th>Register No.</th><th>Name</th><th>Class</th><th>Design</th><th>Decision</th><th>State</th><th>Defects</th><th>Total</th><th>Band</th></tr></thead><tbody id="classSummaryRows"><tr><td colspan="10">No records loaded.</td></tr></tbody></table></div></div>
 <div class="card"><div class="row"><h2 style="margin-right:auto">Student submissions</h2><button id="refreshSubmissions">Load submissions</button></div><div id="submissionList"><p class="muted">Load submissions to review uploaded files and release results.</p></div></div>
 </div></section>
 <section id="student" class="workspace">
@@ -25,8 +25,6 @@
 <script>
 const ENDPOINT='https://script.google.com/macros/s/AKfycbwgW4I1dRWqzU8q9BOX-dIWUBtyWQ9LmFSAIysRg7ImAEGWEuo0sdlYb4QFwltkg24l/exec';
 const $=id=>document.getElementById(id);let pin='',pending={},assignments=[],facultyAuthenticated=false;
-function sendFacultyAccess(){if(facultyAuthenticated&&pin)$('facultyDashboardFrame').contentWindow.postMessage({type:'CP25C08_FACULTY_AUTH',pin},'*');}
-$('facultyDashboardFrame').addEventListener('load',sendFacultyAccess);
 window.addEventListener('message',event=>{
   const message=event.data;
   if(!message||message.type!=='CP25C08_CLASS_AGENT_RESULT'||!message.requestId)return;
@@ -93,7 +91,19 @@ function call(action,data={},done){
 }
 function showTab(which){const f=which==='faculty';$('faculty').classList.toggle('active',f);$('student').classList.toggle('active',!f);$('facultyTab').setAttribute('aria-selected',String(f));$('studentTab').setAttribute('aria-selected',String(!f));}
 $('facultyTab').onclick=()=>showTab('faculty');$('studentTab').onclick=()=>showTab('student');
-$('unlock').onclick=()=>{pin=$('pin').value.trim();call('facultyCheck',{pin},d=>{if(!d.ok){$('facultyStatus').textContent=d.message;$('facultyTools').hidden=true;return;}$('facultyStatus').textContent='Faculty access verified.';facultyAuthenticated=true;$('facultyTools').hidden=false;sendFacultyAccess();$('loadFacultyAssignments').click();$('refreshSubmissions').click();});};
+$('unlock').onclick=()=>{pin=$('pin').value.trim();call('facultyCheck',{pin},d=>{if(!d.ok){$('facultyStatus').textContent=d.message;$('facultyTools').hidden=true;return;}$('facultyStatus').textContent='Faculty access verified.';facultyAuthenticated=true;$('facultyTools').hidden=false;$('loadFacultyAssignments').click();$('refreshSubmissions').click();loadClassSummary();});};
+function loadClassSummary(){
+  $('classSummaryStats').textContent='Loading records…';
+  call('records',{pin},d=>{
+    if(!d.ok){$('classSummaryStats').textContent=d.message||'Unable to load class records.';return;}
+    const records=d.records||[];
+    const average=records.length?records.reduce((sum,x)=>sum+Number(x['Total /100']||0),0)/records.length:0;
+    const bands={};records.forEach(x=>{const band=x['Performance Band']||'Not classified';bands[band]=(bands[band]||0)+1;});
+    $('classSummaryStats').innerHTML='<div><b>Submissions</b><br>'+records.length+'</div><div><b>Class average</b><br>'+average.toFixed(1)+'/100</div>'+Object.entries(bands).map(([k,v])=>'<div><b>'+k+'</b><br>'+v+'</div>').join('');
+    const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    $('classSummaryRows').innerHTML=records.length?records.map(x=>'<tr>'+[x['Submitted At']?new Date(x['Submitted At']).toLocaleString():'',x['Register Number'],x['Student Name'],x['Class / Section'],x['Test Case Design /25'],x['Decision Table /25'],x['State Transition /25'],x['Defect Reporting & Execution /25'],x['Total /100'],x['Performance Band']].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="10">No submissions yet.</td></tr>';
+  });
+}
 $('loadFacultyAssignments').onclick=()=>call('assignments',{},d=>{const box=$('facultyAssignmentList');box.replaceChildren();if(!d.ok){box.textContent=d.message;return;}const list=d.assignments||[];if(!list.length){box.textContent='No assignments have been published yet.';return;}list.forEach(a=>{const el=document.createElement('article');el.className='item';const h=document.createElement('h3');h.textContent=a.Title;const p=document.createElement('p');p.textContent=(a.Unit||'')+' · Due: '+a['Due Date']+' · Maximum: '+a['Maximum Marks']+' marks';const desc=document.createElement('p');desc.textContent=a.Description||'';el.append(h,p,desc);box.append(el);});});
 $('publish').onclick=()=>call('createAssignment',{pin,title:$('aTitle').value,unit:$('aUnit').value,description:$('aDesc').value,dueDate:$('aDue').value,maxMarks:$('aMax').value,rubric:$('aRubric').value},d=>{$('publishStatus').textContent=d.message;if(d.ok){$('aTitle').value='';$('aDesc').value='';$('aRubric').value='';}});
 $('refreshAssignments').onclick=()=>call('assignments',{},d=>{const box=$('assignmentList'),sel=$('sAssignment');box.replaceChildren();sel.replaceChildren();if(!d.ok){box.textContent=d.message;return;}assignments=d.assignments||[];if(!assignments.length)box.textContent='No assignments have been published yet.';assignments.forEach(a=>{const el=document.createElement('article');el.className='item';const h=document.createElement('h3');h.textContent=a.Title;const p=document.createElement('p');p.textContent=(a.Unit||'')+' · Due: '+a['Due Date']+' · Maximum: '+a['Maximum Marks']+' marks';const desc=document.createElement('p');desc.textContent=a.Description;el.append(h,p,desc);if(a.Rubric){const rb=document.createElement('p');rb.textContent='Rubric: '+a.Rubric;el.append(rb);}box.append(el);const o=document.createElement('option');o.value=a['Assignment ID'];o.textContent=a.Title+' — '+a['Due Date'];sel.append(o);});});
