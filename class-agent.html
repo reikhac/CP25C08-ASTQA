@@ -109,7 +109,46 @@ $('publish').onclick=()=>call('createAssignment',{pin,title:$('aTitle').value,un
 $('refreshAssignments').onclick=()=>call('assignments',{},d=>{const box=$('assignmentList'),sel=$('sAssignment');box.replaceChildren();sel.replaceChildren();if(!d.ok){box.textContent=d.message;return;}assignments=d.assignments||[];if(!assignments.length)box.textContent='No assignments have been published yet.';assignments.forEach(a=>{const el=document.createElement('article');el.className='item';const h=document.createElement('h3');h.textContent=a.Title;const p=document.createElement('p');p.textContent=(a.Unit||'')+' · Due: '+a['Due Date']+' · Maximum: '+a['Maximum Marks']+' marks';const desc=document.createElement('p');desc.textContent=a.Description;el.append(h,p,desc);if(a.Rubric){const rb=document.createElement('p');rb.textContent='Rubric: '+a.Rubric;el.append(rb);}box.append(el);const o=document.createElement('option');o.value=a['Assignment ID'];o.textContent=a.Title+' — '+a['Due Date'];sel.append(o);});});
 $('submitFile').onclick=()=>{const file=$('sFile').files[0];if(!file){$('submitStatus').textContent='Choose a file first.';return;}if(file.size>5*1024*1024){$('submitStatus').textContent='File exceeds the 5 MB limit.';return;}const reader=new FileReader();reader.onload=()=>{const b64=String(reader.result).split(',')[1];$('submitStatus').textContent='Uploading file…';call('submitAssignment',{assignmentId:$('sAssignment').value,registerNumber:$('sReg').value,studentName:$('sName').value,fileName:file.name,mimeType:file.type||mimeFromName(file.name),fileData:b64},d=>{$('submitStatus').textContent=d.message+(d.receiptCode?'\nYour receipt code: '+d.receiptCode+'\nSave this code privately; it is required to check your result.':'');if(d.ok)$('sFile').value='';});};reader.readAsDataURL(file);};
 function mimeFromName(n){const ext=n.split('.').pop().toLowerCase();return({pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',zip:'application/zip'})[ext]||'';}
-$('refreshSubmissions').onclick=()=>call('facultySubmissions',{pin},d=>{const box=$('submissionList');box.replaceChildren();if(!d.ok){box.textContent=d.message;return;}const list=d.submissions||[];if(!list.length){box.textContent='No assignment submissions yet.';return;}list.forEach(s=>{const el=document.createElement('article');el.className='item';const h=document.createElement('h3');h.textContent=s['Assignment Title']+' · '+s['Student Name'];const p=document.createElement('p');p.textContent='Register: '+s['Register Number']+' · Submitted: '+new Date(s['Submitted At']).toLocaleString()+' · Status: '+s.Status;const link=document.createElement('a');link.href=s['File URL'];link.target='_blank';link.rel='noopener';link.textContent='Open submitted file: '+s['File Name'];el.append(h,p,link);if(s.Status==='Released'){const done=document.createElement('p');done.textContent='Released: '+s.Marks+' marks';el.append(done);}else{const row=document.createElement('div');row.className='grid';const m=document.createElement('input');m.type='number';m.min='0';m.max='100';m.placeholder='Marks (max '+s['Maximum Marks']+')';const f=document.createElement('input');f.placeholder='Faculty feedback';const b=document.createElement('button');b.className='primary';b.textContent='Approve & release';b.onclick=()=>call('releaseResult',{pin,submissionId:s['Submission ID'],marks:m.value,feedback:f.value},r=>{alert(r.message);if(r.ok)$('refreshSubmissions').click();});row.append(m,f,b);el.append(row);}box.append(el);});});
+$('refreshSubmissions').onclick=()=>call('facultySubmissions',{pin},d=>{
+ const box=$('submissionList');box.replaceChildren();
+ if(!d.ok){box.textContent=d.message;return;}
+ const list=d.submissions||[];
+ if(!list.length){box.textContent='No assignment submissions yet.';return;}
+ list.forEach(sub=>{
+  const el=document.createElement('article');el.className='item';
+  const h=document.createElement('h3');h.textContent=sub['Assignment Title']+' · '+sub['Student Name'];
+  const p=document.createElement('p');p.textContent='Register: '+sub['Register Number']+' · Submitted: '+new Date(sub['Submitted At']).toLocaleString()+' · Status: '+sub.Status;
+  const link=document.createElement('a');link.href=sub['File URL'];link.target='_blank';link.rel='noopener';link.textContent='Open submitted file: '+sub['File Name'];
+  el.append(h,p,link);
+  if(sub.Status==='Released'){
+   const done=document.createElement('p');done.textContent='Published result: '+sub.Marks+'/'+sub['Maximum Marks']+' · '+(sub['Faculty Feedback']||'');el.append(done);
+  }else{
+   const controls=document.createElement('div');controls.className='grid';
+   const marks=document.createElement('input');marks.type='number';marks.min='0';marks.max=String(sub['Maximum Marks']||100);marks.placeholder='Final marks (max '+sub['Maximum Marks']+')';marks.value=sub['AI Suggested Marks']!==''&&sub['AI Suggested Marks']!=null?sub['AI Suggested Marks']:'';
+   const feedback=document.createElement('textarea');feedback.placeholder='Faculty-verified feedback';feedback.value=sub['AI Feedback']||'';
+   const generate=document.createElement('button');generate.textContent='Generate AI Feedback';generate.onclick=()=>{
+    generate.disabled=true;generate.textContent='Evaluating…';
+    call('generateAssignmentFeedback',{pin,submissionId:sub['Submission ID']},result=>{
+     generate.disabled=false;generate.textContent='Generate AI Feedback';
+     if(!result.ok){alert(result.message);return;}
+     marks.value=result.suggestedMarks;feedback.value=result.feedback;
+     alert(result.message+' AI confidence: '+result.confidence+'.');
+    });
+   };
+   const approve=document.createElement('button');approve.className='primary';approve.textContent='Faculty Verify & Publish';
+   approve.onclick=()=>{
+    if(!confirm('You are responsible for the final marks and feedback. Publish this faculty-verified result?'))return;
+    approve.disabled=true;
+    call('releaseResult',{pin,submissionId:sub['Submission ID'],marks:marks.value,feedback:feedback.value},result=>{
+     approve.disabled=false;alert(result.message);if(result.ok)$('refreshSubmissions').click();
+    });
+   };
+   const status=document.createElement('p');status.className='small muted';status.textContent=sub['AI Evaluation Status']||'Awaiting faculty evaluation.';
+   controls.append(marks,feedback);el.append(status,generate,controls,approve);
+  }
+  box.append(el);
+ });
+});
 $('checkResult').onclick=()=>call('releasedResult',{registerNumber:$('rReg').value,receiptCode:$('rCode').value},d=>{$('resultStatus').textContent=d.ok?'Assignment: '+d.result.assignmentTitle+'\nMarks: '+d.result.marks+'\nFeedback: '+d.result.feedback+'\nReleased: '+d.result.releasedAt:d.message;});
 $('ask').onclick = () => {
   const question = $('question').value.trim();
