@@ -189,12 +189,11 @@ function generateAssignmentFeedback_(p){
    const blob=source.getBlob();
    blob.setContentType(sourceMime);
    const resource={title:'CP25C08_AI_READ_'+sid,mimeType:'application/vnd.google-apps.document'};
+   // First convert without the OCR flag. Drive API v2 can reject OCR
+   // when it interprets the conversion target as a Google Docs document.
+   // This extracts embedded text from ordinary, text-based PDFs.
    const options={convert:true};
-   if(sourceMime==='application/pdf'){
-    options.ocr=true;
-    options.ocrLanguage='en';
-   }
-   Logger.log('[CP25C08_OCR] sourceMime='+sourceMime+' blobMime='+blob.getContentType()+' fileId='+source.getId());
+   Logger.log('[CP25C08_CONVERT] sourceMime='+sourceMime+' blobMime='+blob.getContentType()+' fileId='+source.getId()+' OCR=disabled');
    const converted=Drive.Files.insert(resource,blob,options);
    try{
     textContent=DocumentApp.openById(converted.id).getBody().getText();
