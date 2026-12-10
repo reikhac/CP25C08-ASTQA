@@ -178,11 +178,20 @@ function generateAssignmentFeedback_(p){
  try{
   if(typeof Drive==='undefined'||!Drive.Files)throw new Error('Enable the Advanced Google service “Drive API” (v2) in Apps Script Services.');
   const source=DriveApp.getFileById(String(obj['Drive File ID']));
-  const blob=source.getBlob();
-  const resource={title:'CP25C08_AI_READ_'+sid,mimeType:'application/vnd.google-apps.document'};
-  const converted=Drive.Files.insert(resource,blob,{convert:true,ocr:true,ocrLanguage:'en'});
-  try{textContent=DocumentApp.openById(converted.id).getBody().getText();}
-  finally{try{DriveApp.getFileById(converted.id).setTrashed(true);}catch(cleanupErr){}}
+  const sourceMime=source.getMimeType();
+  // Native Google Docs already contain text: read them directly, without OCR or conversion.
+  if(sourceMime==='application/vnd.google-apps.document'){
+   textContent=DocumentApp.openById(source.getId()).getBody().getText();
+  }else{
+   const blob=source.getBlob();
+   const resource={title:'CP25C08_AI_READ_'+sid,mimeType:'application/vnd.google-apps.document'};
+   // OCR is applicable to PDF uploads; office documents should be converted without OCR.
+   const options={convert:true};
+   if(sourceMime==='application/pdf'){options.ocr=true;options.ocrLanguage='en';}
+   const converted=Drive.Files.insert(resource,blob,options);
+   try{textContent=DocumentApp.openById(converted.id).getBody().getText();}
+   finally{try{DriveApp.getFileById(converted.id).setTrashed(true);}catch(cleanupErr){}}
+  }
  }catch(err){return{ok:false,message:'Could not extract the uploaded document. '+String(err.message||err)};}
  textContent=String(textContent||'').trim().slice(0,28000);
  if(textContent.length<30)return{ok:false,message:'The uploaded file did not yield enough readable text for evaluation. Check that it contains selectable text or a clear scan.'};
