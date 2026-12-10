@@ -260,13 +260,13 @@ function generateAssignmentFeedback_(p){
  let evaluation;try{evaluation=JSON.parse(answer);}catch(e){return{ok:false,message:'AI returned an unreadable evaluation. Please retry.'};}
  const marks=Number(evaluation.suggestedMarks);
  if(!Number.isFinite(marks)||marks<0||marks>max)return{ok:false,message:'AI returned marks outside the assignment maximum. Please retry.'};
- const feedback='AI SUGGESTED FEEDBACK (faculty review required)\nStrengths: '+(evaluation.strengths||[]).join('; ')+'\nAreas to improve: '+(evaluation.improvements||[]).join('; ')+'\nCriterion feedback: '+(evaluation.criterionFeedback||[]).map(x=>x.criterion+': '+x.comment).join(' | ')+'\nOverall: '+String(evaluation.overallFeedback||'')+'\nAI confidence: '+String(evaluation.confidence||'not stated');
+ const feedback='Strengths: '+(evaluation.strengths||[]).join('; ')+'\nAreas to improve: '+(evaluation.improvements||[]).join('; ')+'\nCriterion feedback: '+(evaluation.criterionFeedback||[]).map(x=>x.criterion+': '+x.comment).join(' | ')+'\nOverall: '+String(evaluation.overallFeedback||'');
  const colMarks=headers.indexOf('AI Suggested Marks')+1,colFeedback=headers.indexOf('AI Feedback')+1,colStatus=headers.indexOf('AI Evaluation Status')+1;
- sh.getRange(rowIndex+1,colMarks).setValue(marks);sh.getRange(rowIndex+1,colFeedback).setValue(feedback);sh.getRange(rowIndex+1,colStatus).setValue('AI draft – awaiting faculty verification');
- return{ok:true,suggestedMarks:marks,feedback,confidence:evaluation.confidence||'not stated',message:'AI evaluation generated. Verify the document and edit the marks and feedback before approval.'};
+ sh.getRange(rowIndex+1,colMarks).setValue(marks);sh.getRange(rowIndex+1,colFeedback).setValue(feedback);sh.getRange(rowIndex+1,colStatus).setValue('Feedback draft ready – awaiting faculty verification');
+ return{ok:true,suggestedMarks:marks,feedback,confidence:evaluation.confidence||'not stated',message:'Feedback draft prepared. Review the submission, edit the marks and feedback, and publish only after verification.'};
 }
 function releaseResult_(p){
- requireFaculty_(p.pin);const sid=clean_(p.submissionId,80),marks=Number(p.marks),feedback=clean_(p.feedback,2000);
+ requireFaculty_(p.pin);const sid=clean_(p.submissionId,80),marks=Number(p.marks),feedback=clean_(p.feedback,10000);
  if(!sid||!Number.isFinite(marks)||marks<0||!feedback)return{ok:false,message:'Enter valid marks and feedback before releasing.'};
  const sh=db_().getSheetByName('Assignment Submissions'),values=sh.getDataRange().getValues(),head=values[0],i=head.indexOf('Submission ID'),m=head.indexOf('Marks'),f=head.indexOf('Faculty Feedback'),s=head.indexOf('Status'),rel=head.indexOf('Released At'),maxCol=head.indexOf('Assignment ID');
  const row=values.findIndex((r,n)=>n>0&&String(r[i])===sid);if(row<1)return{ok:false,message:'Submission not found.'};
