@@ -207,25 +207,33 @@ function generateAssignmentFeedback_(p){
  const max=Number(assignment['Maximum Marks'])||0;
  const rubric=String(assignment.Rubric||'').trim()||'No separate rubric supplied. Use the assignment description and maximum marks.';
  const prompt='You are an academic assessment assistant. Evaluate ONLY the student response text provided. Do not assume missing content. Assignment title: '+assignment.Title+'\nAssignment instructions: '+assignment.Description+'\nMaximum marks: '+max+'\nFaculty rubric: '+rubric+'\nStudent: '+obj['Student Name']+' ('+obj['Register Number']+')\nStudent submission text:\n'+textContent+'\nReturn valid JSON only with keys suggestedMarks (number from 0 to '+max+'), strengths (array of concise strings), improvements (array of concise strings), criterionFeedback (array of objects with criterion and comment), overallFeedback (string), confidence (low/medium/high). Be fair, specific, constructive. If the extracted content is incomplete or irrelevant, reflect that and lower confidence. Suggested marks are advisory only; faculty makes the final decision.';
- const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key='+encodeURIComponent(key);
- let response,code;
- // Retry temporary Gemini capacity and rate-limit errors before reporting failure.
- for(let attempt=0;attempt<3;attempt++){
-  response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}}),muteHttpExceptions:true});
-  code=response.getResponseCode();
-  Logger.log('[CP25C08_FEEDBACK] Gemini attempt='+(attempt+1)+' status='+code+' submissionId='+sid);
-  if(![429,500,502,503,504].includes(code)||attempt===2)break;
-  const waitMs=1500*Math.pow(2,attempt)+Math.floor(Math.random()*500);
-  Logger.log('[CP25C08_FEEDBACK] Temporary Gemini error; retrying after '+waitMs+'ms');
-  Utilities.sleep(waitMs);
+ let response,code,usedModel='';
+ const models=['gemini-3.8-flash','gemini-3.5-flash-lite'];
+ let lastError='';
+ for(let modelIndex=0;modelIndex<models.length;modelIndex++){
+  const model=models[modelIndex];
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(key);
+  for(let attempt=0;attempt<3;attempt++){
+   response=UrlFetchApp.fetch(url,{method:'post',contentType:'application/json',payload:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}}),muteHttpExceptions:true});
+   code=response.getResponseCode();
+   Logger.log('[CP25C08_FEEDBACK] model='+model+' attempt='+(attempt+1)+' status='+code+' submissionId='+sid);
+   if(code>=200&&code<300){usedModel=model;break;}
+   const rawBody=response.getContentText();
+   let detail=rawBody.slice(0,700);
+   try{const parsed=JSON.parse(rawBody);detail=String((parsed.error&&parsed.error.message)||parsed.message||detail).slice(0,700);}catch(parseErr){}
+   lastError='Gemini '+model+' HTTP '+code+': '+detail;
+   // A quota-exhausted model will not recover through retries; try the fallback model.
+   if(code===429)break;
+   if(![500,502,503,504].includes(code)||attempt===2)break;
+   const waitMs=1500*Math.pow(2,attempt)+Math.floor(Math.random()*500);
+   Logger.log('[CP25C08_FEEDBACK] Temporary Gemini error; retrying after '+waitMs+'ms');
+   Utilities.sleep(waitMs);
+  }
+  if(usedModel)break;
+  Logger.log('[CP25C08_FEEDBACK] Switching model after failure: '+model);
  }
- if(code<200||code>=300){
-  const rawBody=response.getContentText();
-  let detail='No additional error details were returned.';
-  try{const parsed=JSON.parse(rawBody);detail=String((parsed.error&&parsed.error.message)||parsed.message||detail).slice(0,700);}catch(parseErr){if(rawBody)detail=rawBody.slice(0,700);}
-  Logger.log('[CP25C08_FEEDBACK] Gemini final error status='+code+' body='+rawBody.slice(0,1200));
-  return{ok:false,message:'Gemini API HTTP '+code+': '+detail};
- }
+ if(!usedModel)return{ok:false,message:lastError+' The primary and fallback models are unavailable or over quota. Check Google AI Studio usage and billing, or wait for the quota reset.'};
+ Logger.log('[CP25C08_FEEDBACK] Evaluation generated with '+usedModel+' for submissionId='+sid);
  const data=JSON.parse(response.getContentText()),answer=data.candidates&&data.candidates[0]&&data.candidates[0].content.parts.map(x=>x.text||'').join('');
  if(!answer)return{ok:false,message:'AI did not return an evaluation.'};
  let evaluation;try{evaluation=JSON.parse(answer);}catch(e){return{ok:false,message:'AI returned an unreadable evaluation. Please retry.'};}
