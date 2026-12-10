@@ -78,6 +78,7 @@ function doPost(e){
    case 'facultyCheck':requireFaculty_(p.pin);result={ok:true,message:'Faculty access verified.'};break;
    case 'assignments':result=listAssignments_();break;
    case 'createAssignment':result=createAssignment_(p);break;
+   case 'deleteAssignment':result=deleteAssignment_(p);break;
    case 'submitAssignment':result=submitAssignment_(p);break;
    case 'facultySubmissions':result=facultySubmissions_(p);break;
    case 'generateAssignmentFeedback':result=generateAssignmentFeedback_(p);break;
@@ -120,6 +121,26 @@ function createAssignment_(p){
  if(!title||!desc||!due||!Number.isInteger(max)||max<1||max>100)return{ok:false,message:'Enter a title, description, due date and maximum marks from 1 to 100.'};
  const sh=db_().getSheetByName('Assignments');if(!sh)throw new Error('Assignment sheet missing. Run setupCP25C08().');
  const id='ASTQA-'+Utilities.getUuid().slice(0,8).toUpperCase();sh.appendRow([id,new Date(),title,unit,desc,due,max,rubric,true]);return{ok:true,message:'Assignment published.',assignmentId:id};
+}
+function deleteAssignment_(p){
+ requireFaculty_(p.pin);
+ const id=clean_(p.assignmentId,100);
+ if(!id)return{ok:false,message:'Select a valid assignment to delete.'};
+ const ss=db_(),assignments=ss.getSheetByName('Assignments'),submissions=ss.getSheetByName('Assignment Submissions');
+ if(!assignments||assignments.getLastRow()<2)return{ok:false,message:'Assignment not found.'};
+ const values=assignments.getDataRange().getValues(),headers=values[0].map(String),idCol=headers.indexOf('Assignment ID');
+ if(idCol<0)throw new Error('The Assignments sheet is missing the Assignment ID column.');
+ const rowIndex=values.findIndex((r,i)=>i>0&&String(r[idCol])===id);
+ if(rowIndex<1)return{ok:false,message:'Assignment not found. Refresh the published assignment list.'};
+ // Keep assignment history intact if students have already submitted work.
+ if(submissions&&submissions.getLastRow()>1){
+  const sv=submissions.getDataRange().getValues(),sh=sv[0].map(String),subIdCol=sh.indexOf('Assignment ID');
+  if(subIdCol>=0&&sv.slice(1).some(r=>String(r[subIdCol])===id)){
+   return{ok:false,message:'This assignment already has student submissions. It cannot be deleted because that would orphan submission records. Please retain it for assessment and result history.'};
+  }
+ }
+ assignments.deleteRow(rowIndex+1);
+ return{ok:true,message:'Assignment deleted successfully.'};
 }
 function submitAssignment_(p){
  const id=clean_(p.assignmentId,100),reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),fileName=clean_(p.fileName,180),mime=clean_(p.mimeType,100),b64=String(p.fileData||'');
