@@ -183,14 +183,24 @@ function generateAssignmentFeedback_(p){
   if(sourceMime==='application/vnd.google-apps.document'){
    textContent=DocumentApp.openById(source.getId()).getBody().getText();
   }else{
+   // Convert a copy of the uploaded file to Google Docs for text extraction.
+   // Explicitly preserve the original MIME type on the blob so Drive API v2
+   // receives the PDF as application/pdf rather than inferring a converted type.
    const blob=source.getBlob();
+   blob.setContentType(sourceMime);
    const resource={title:'CP25C08_AI_READ_'+sid,mimeType:'application/vnd.google-apps.document'};
-   // OCR is applicable to PDF uploads; office documents should be converted without OCR.
    const options={convert:true};
-   if(sourceMime==='application/pdf'){options.ocr=true;options.ocrLanguage='en';}
+   if(sourceMime==='application/pdf'){
+    options.ocr=true;
+    options.ocrLanguage='en';
+   }
+   Logger.log('[CP25C08_OCR] sourceMime='+sourceMime+' blobMime='+blob.getContentType()+' fileId='+source.getId());
    const converted=Drive.Files.insert(resource,blob,options);
-   try{textContent=DocumentApp.openById(converted.id).getBody().getText();}
-   finally{try{DriveApp.getFileById(converted.id).setTrashed(true);}catch(cleanupErr){}}
+   try{
+    textContent=DocumentApp.openById(converted.id).getBody().getText();
+   }finally{
+    try{DriveApp.getFileById(converted.id).setTrashed(true);}catch(cleanupErr){}
+   }
   }
  }catch(err){return{ok:false,message:'Could not extract the uploaded document. '+String(err.message||err)};}
  textContent=String(textContent||'').trim().slice(0,28000);
