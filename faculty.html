@@ -10,7 +10,7 @@ html.embedded-dashboard #accessCard{display:none!important}html.embedded-dashboa
 <section class="card" id="accessCard"><h2>Faculty access</h2><div class="grid"><input id="pin" type="password" placeholder="Faculty PIN" autocomplete="current-password"><button id="load">Load student records</button></div></section><div id="message" role="status">Enter the faculty PIN to load records.</div>
 <section class="card"><h2>Class summary</h2><div id="summary" class="grid">No records loaded.</div></section>
 <section class="card"><h2>Student submissions</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Register No.</th><th>Name</th><th>Class</th><th>Design</th><th>Decision</th><th>State</th><th>Defects</th><th>Total</th><th>Band</th></tr></thead><tbody id="rows"><tr><td colspan="10">No records loaded.</td></tr></tbody></table></div></section>
-</main><iframe name="bridge" id="bridge" hidden></iframe><form id="request" method="post" target="bridge" hidden><input name="action" value="records"><input name="pin" id="pinPost"><input name="requestId" id="requestId"></form>
+</main><footer class="course-footer"><div class="course-footer-inner">Anna University, Chennai · M.E. Computer Science and Engineering · Regulations 2025 · CP25C08</div></footer><iframe name="bridge" id="bridge" hidden></iframe><form id="request" method="post" target="bridge" hidden><input name="action" value="records"><input name="pin" id="pinPost"><input name="requestId" id="requestId"></form>
 <script>
 const ENDPOINT='https://script.google.com/macros/s/AKfycbwgW4I1dRWqzU8q9BOX-dIWUBtyWQ9LmFSAIysRg7ImAEGWEuo0sdlYb4QFwltkg24l/exec';
 const $=id=>document.getElementById(id);let currentRequest='';const embedded=new URLSearchParams(location.search).has('embed');
