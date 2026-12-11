@@ -115,16 +115,18 @@ $('refreshSubmissions').onclick=()=>call('facultySubmissions',{pin},d=>{
  const list=d.submissions||[];
  if(!list.length){box.textContent='No assignment submissions yet.';return;}
  const wrap=document.createElement('div');wrap.className='scroll';const table=document.createElement('table');table.style.minWidth='1100px';
- const thead=document.createElement('thead'),hr=document.createElement('tr');['Assignment','Register Number','Student','Submitted Date & Submitted File','Status / Marks','Feedback'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th);});thead.append(hr);
+ table.style.tableLayout='fixed';
+ const colgroup=document.createElement('colgroup');['14%','12%','13%','15%','10%','36%'].forEach(w=>{const col=document.createElement('col');col.style.width=w;colgroup.append(col);});table.append(colgroup);
+ const thead=document.createElement('thead'),hr=document.createElement('tr');['Assignment','Register Number','Student','Submitted Date & File','Status / Marks','Feedback'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th);});thead.append(hr);
  const tbody=document.createElement('tbody');
  list.forEach(sub=>{
   const tr=document.createElement('tr');
   const assignment=document.createElement('td');assignment.textContent=sub['Assignment Title']||'';
   const reg=document.createElement('td');reg.textContent=sub['Register Number']||'';
   const student=document.createElement('td');student.textContent=sub['Student Name']||'';
-  const submittedFile=document.createElement('td');const submittedAt=document.createElement('div');submittedAt.textContent=sub['Submitted At']?new Date(sub['Submitted At']).toLocaleString():'';const link=document.createElement('a');link.href=sub['File URL']||'#';link.target='_blank';link.rel='noopener';link.textContent=sub['File Name']||'Open file';submittedFile.append(submittedAt,link);
-  const statusMarks=document.createElement('td');statusMarks.textContent=(sub.Status||'')+(sub.Status==='Released'?' · '+sub.Marks+'/'+sub['Maximum Marks']:'');
-  const feedbackCell=document.createElement('td');
+  const submittedFile=document.createElement('td');submittedFile.style.fontSize='.85rem';const submittedAt=document.createElement('div');submittedAt.textContent=sub['Submitted At']?new Date(sub['Submitted At']).toLocaleDateString():'';const link=document.createElement('a');link.href=sub['File URL']||'#';link.target='_blank';link.rel='noopener';link.textContent=sub['File Name']||'Open file';link.style.overflowWrap='anywhere';submittedFile.append(submittedAt,link);
+  const statusMarks=document.createElement('td');const statusLine=document.createElement('div');statusLine.textContent=sub.Status||'';const marksLine=document.createElement('div');marksLine.style.marginTop='4px';marksLine.style.fontWeight='650';marksLine.textContent=sub.Status==='Released'?sub.Marks+'/'+sub['Maximum Marks']:'';statusMarks.append(statusLine,marksLine);
+  const feedbackCell=document.createElement('td');feedbackCell.style.minWidth='360px';
   if(sub.Status==='Released'){
    feedbackCell.textContent=sub['Faculty Feedback']||'';
   }else{
