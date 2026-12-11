@@ -161,7 +161,8 @@ header .wrap{display:flex;flex-direction:column;align-items:center;gap:.65rem}he
 <script>
 const tabs=[...document.querySelectorAll('[role="tab"]')],panels=[...document.querySelectorAll('[role="tabpanel"]')];
 tabs.forEach((tab,i)=>tab.addEventListener('click',()=>{tabs.forEach((t,j)=>{t.setAttribute('aria-selected',String(i===j));panels[j].classList.toggle('active',i===j)});}));
-document.getElementById('theme').addEventListener('click',()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';});
+const themeToggle=document.getElementById('theme');
+if(themeToggle)themeToggle.addEventListener('click',()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';});
 const $=id=>document.getElementById(id);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const designPresets={age:{name:'Age',min:18,max:60,sample:17},marks:{name:'Assessment marks',min:0,max:100,sample:101},password:{name:'Password length',min:8,max:16,sample:7}};
