@@ -148,10 +148,7 @@ header .wrap{display:flex;flex-direction:column;align-items:center;gap:.65rem}he
 <div id="submissionFeedback" class="result" aria-live="polite">Your marks remain in this browser until you submit them. Submission sends the four checked activity scores to the course assessment database.</div>
 <iframe name="cp25c08SubmitFrame" id="cp25c08SubmitFrame" title="Assessment submission response" hidden></iframe>
 <form id="cp25c08SubmitForm" method="post" target="cp25c08SubmitFrame" hidden>
-<input name="action" value="submit"><input name="requestId" id="submitRequestId">
-<input name="registerNumber" id="postRegister"><input name="studentName" id="postName"><input name="studentClass" id="postClass">
-<input name="design" id="postDesign"><input name="decision" id="postDecision"><input name="state" id="postState"><input name="quality" id="postQuality">
-<input name="checked" value="4"><input name="facultyFeedback" id="postFeedback"><input name="studentReflection" id="postReflection">
+<input type="hidden" name="payload" id="submitPayload">
 </form>
 <div id="assessmentFeedback" class="result" aria-live="polite">Enter marks and calculate to view the performance summary.</div>
 <div class="grid" id="assessmentMetrics" aria-live="polite"></div>
@@ -358,8 +355,8 @@ $('submitAssessment').addEventListener('click',()=>{
  calculateAssessment();
  if(!$('assessmentFeedback').textContent.includes('/ 100 marks')){feedback.className='result error';feedback.textContent='Calculate your performance before submission.';return;}
  phase3RequestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random();
- const values={submitRequestId:phase3RequestId,postRegister:$('studentRegister').value.trim(),postName:$('studentName').value.trim(),postClass:$('studentClass').value.trim(),postDesign:predictionScores.design,postDecision:predictionScores.decision,postState:predictionScores.state,postQuality:predictionScores.quality,postFeedback:$('facultyFeedback').value,postReflection:$('studentReflection').value};
- Object.entries(values).forEach(([id,v])=>$(id).value=v);
+ const payload={action:'submit',requestId:phase3RequestId,registerNumber:$('studentRegister').value.trim(),studentName:$('studentName').value.trim(),studentClass:$('studentClass').value.trim(),design:predictionScores.design,decision:predictionScores.decision,state:predictionScores.state,quality:predictionScores.quality,checked:'4',facultyFeedback:$('facultyFeedback').value,studentReflection:$('studentReflection').value};
+ $('submitPayload').value=JSON.stringify(payload);
  $('cp25c08SubmitForm').action=PHASE3_ENDPOINT;
  feedback.className='result';feedback.textContent='Submitting assessment…';
  $('cp25c08SubmitForm').submit();
