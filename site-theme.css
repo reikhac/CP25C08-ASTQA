@@ -21,3 +21,7 @@ table th{background:#e9eef7!important;color:var(--kcet-ink)}
 footer{background:var(--kcet-navy);color:#fff}
 .legacy-header{display:none!important}
 @media(max-width:680px){.kcet-banner{padding:8px 12px}.kcet-banner img{max-height:82px}.kcet-nav-inner{padding:0 8px}.kcet-nav a{padding:10px 9px;font-size:14px}.kcet-content{padding:16px 12px}}
+
+/* Standard full-width course footer on every page */
+footer.course-footer{display:block!important;position:relative;width:100vw;max-width:none!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important;padding:18px 16px!important;background:#1f3864!important;color:#fff!important;border:0!important;text-align:center!important;box-sizing:border-box!important;font-size:15px!important;line-height:1.55!important;}
+.course-footer-inner{width:100%;max-width:1120px;margin:0 auto;padding:0 8px;white-space:normal;overflow-wrap:anywhere;word-break:normal;}
