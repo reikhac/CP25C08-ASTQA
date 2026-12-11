@@ -114,32 +114,52 @@ $('refreshSubmissions').onclick=()=>call('facultySubmissions',{pin},d=>{
  if(!d.ok){box.textContent=d.message;return;}
  const list=d.submissions||[];
  if(!list.length){box.textContent='No assignment submissions yet.';return;}
- const wrap=document.createElement('div');wrap.className='scroll';const table=document.createElement('table');table.style.minWidth='1100px';
- table.style.tableLayout='fixed';
+ const released=list.filter(x=>x.Status==='Released').length;
+ const evaluated=list.filter(x=>x.Status!=='Released'&&(x['AI Feedback']||x['AI Suggested Marks']!==''&&x['AI Suggested Marks']!=null)).length;
+ const pending=list.length-released-evaluated;
+ const stats=document.createElement('div');stats.className='grid';stats.style.margin='8px 0 16px';
+ [['Total submissions',list.length],['Pending evaluation',pending],['Evaluated – not published',evaluated],['Results published',released]].forEach(([label,value])=>{const card=document.createElement('div');card.className='item';const strong=document.createElement('strong');strong.textContent=value;strong.style.fontSize='1.5rem';const caption=document.createElement('div');caption.className='small muted';caption.textContent=label;card.append(strong,caption);stats.append(card);});
+ box.append(stats);
+ const filters=document.createElement('div');filters.className='grid';filters.style.margin='12px 0';
+ const searchField=document.createElement('div');searchField.className='field';const searchLabel=document.createElement('label');searchLabel.textContent='Search student / register number';const search=document.createElement('input');search.type='search';search.placeholder='Enter name or register number';searchField.append(searchLabel,search);
+ const assignmentField=document.createElement('div');assignmentField.className='field';const assignmentLabel=document.createElement('label');assignmentLabel.textContent='Filter by assignment';const assignmentSelect=document.createElement('select');const allAssignments=document.createElement('option');allAssignments.value='';allAssignments.textContent='All assignments';assignmentSelect.append(allAssignments);[...new Set(list.map(x=>x['Assignment Title']).filter(Boolean))].sort().forEach(title=>{const option=document.createElement('option');option.value=title;option.textContent=title;assignmentSelect.append(option);});assignmentField.append(assignmentLabel,assignmentSelect);
+ const statusField=document.createElement('div');statusField.className='field';const statusLabel=document.createElement('label');statusLabel.textContent='Filter by status';const statusSelect=document.createElement('select');[['','All statuses'],['Pending','Pending evaluation'],['Evaluated','Evaluated – not published'],['Released','Released']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;statusSelect.append(option);});statusField.append(statusLabel,statusSelect);
+ const sortField=document.createElement('div');sortField.className='field';const sortLabel=document.createElement('label');sortLabel.textContent='Sort submissions';const sortSelect=document.createElement('select');[['date-desc','Newest first'],['date-asc','Oldest first'],['student-asc','Student name A–Z'],['assignment-asc','Assignment A–Z']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;sortSelect.append(option);});sortField.append(sortLabel,sortSelect);
+ filters.append(searchField,assignmentField,statusField,sortField);box.append(filters);
+ const resultCount=document.createElement('p');resultCount.className='small muted';box.append(resultCount);
+ const wrap=document.createElement('div');wrap.className='scroll';const table=document.createElement('table');table.style.minWidth='1100px';table.style.tableLayout='fixed';
  const colgroup=document.createElement('colgroup');['14%','12%','13%','15%','10%','36%'].forEach(w=>{const col=document.createElement('col');col.style.width=w;colgroup.append(col);});table.append(colgroup);
- const thead=document.createElement('thead'),hr=document.createElement('tr');['Assignment','Register Number','Student','Submitted Date & File','Status / Marks','Feedback'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th);});thead.append(hr);
- const tbody=document.createElement('tbody');
- list.forEach(sub=>{
-  const tr=document.createElement('tr');
-  const assignment=document.createElement('td');assignment.textContent=sub['Assignment Title']||'';
-  const reg=document.createElement('td');reg.textContent=sub['Register Number']||'';
-  const student=document.createElement('td');student.textContent=sub['Student Name']||'';
-  const submittedFile=document.createElement('td');submittedFile.style.fontSize='.85rem';const submittedAt=document.createElement('div');submittedAt.textContent=sub['Submitted At']?new Date(sub['Submitted At']).toLocaleDateString():'';const link=document.createElement('a');link.href=sub['File URL']||'#';link.target='_blank';link.rel='noopener';link.textContent=sub['File Name']||'Open file';link.style.overflowWrap='anywhere';submittedFile.append(submittedAt,link);
-  const statusMarks=document.createElement('td');const statusLine=document.createElement('div');statusLine.textContent=sub.Status||'';const marksLine=document.createElement('div');marksLine.style.marginTop='4px';marksLine.style.fontWeight='650';marksLine.textContent=sub.Status==='Released'?sub.Marks+'/'+sub['Maximum Marks']:'';statusMarks.append(statusLine,marksLine);
-  const feedbackCell=document.createElement('td');feedbackCell.style.minWidth='360px';
-  if(sub.Status==='Released'){
-   feedbackCell.textContent=sub['Faculty Feedback']||'';
-  }else{
-   const generate=document.createElement('button');generate.textContent='Generate AI Feedback';
-   const marksField=document.createElement('div');marksField.className='field';const marksLabel=document.createElement('label');marksLabel.textContent='Marks to be awarded (maximum '+sub['Maximum Marks']+')';const marks=document.createElement('input');marks.type='number';marks.min='0';marks.max=String(sub['Maximum Marks']||100);marks.placeholder='Marks';marks.value=sub['AI Suggested Marks']!==''&&sub['AI Suggested Marks']!=null?sub['AI Suggested Marks']:'';marksField.append(marksLabel,marks);
-   const feedbackField=document.createElement('div');feedbackField.className='field';const feedbackLabel=document.createElement('label');feedbackLabel.textContent='Feedback to be published to the student';const feedback=document.createElement('textarea');feedback.className='review-feedback';feedback.rows=10;feedback.placeholder='Review and edit the feedback before publishing';feedback.value=sub['AI Feedback']||'';feedbackField.append(feedbackLabel,feedback);
-   generate.onclick=()=>{generate.disabled=true;generate.textContent='Evaluating…';call('generateAssignmentFeedback',{pin,submissionId:sub['Submission ID']},result=>{generate.disabled=false;generate.textContent='Generate AI Feedback';if(!result.ok){alert(result.message);return;}marks.value=result.suggestedMarks;feedback.value=result.feedback;alert(result.message);});};
-   const approve=document.createElement('button');approve.className='primary';approve.textContent='Faculty Verify & Publish';approve.onclick=()=>{if(!confirm('You are responsible for the final marks and feedback. Publish this faculty-verified result?'))return;approve.disabled=true;call('releaseResult',{pin,submissionId:sub['Submission ID'],marks:marks.value,feedback:feedback.value},result=>{approve.disabled=false;alert(result.message);if(result.ok)$('refreshSubmissions').click();});};
-   feedbackCell.append(generate,marksField,feedbackField,approve);
-  }
-  tr.append(assignment,reg,student,submittedFile,statusMarks,feedbackCell);tbody.append(tr);
- });
- table.append(thead,tbody);wrap.append(table);box.append(wrap);
+ const thead=document.createElement('thead'),hr=document.createElement('tr');['Assignment','Register Number','Student','Submitted Date & File','Status / Marks','Feedback'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th);});thead.append(hr);table.append(thead);
+ const tbody=document.createElement('tbody');table.append(tbody);wrap.append(table);box.append(wrap);
+ const isEvaluated=sub=>!!(sub['AI Feedback']||sub['AI Suggested Marks']!==''&&sub['AI Suggested Marks']!=null);
+ const render=()=>{
+  const term=search.value.trim().toLowerCase();
+  let rows=list.filter(sub=>(!term||String(sub['Student Name']||'').toLowerCase().includes(term)||String(sub['Register Number']||'').toLowerCase().includes(term))&&(!assignmentSelect.value||sub['Assignment Title']===assignmentSelect.value)&&(!statusSelect.value||(statusSelect.value==='Released'?sub.Status==='Released':statusSelect.value==='Evaluated'?sub.Status!=='Released'&&isEvaluated(sub):sub.Status!=='Released'&&!isEvaluated(sub))));
+  const sort=sortSelect.value;rows.sort((a,b)=>sort==='student-asc'?String(a['Student Name']||'').localeCompare(String(b['Student Name']||'')):sort==='assignment-asc'?String(a['Assignment Title']||'').localeCompare(String(b['Assignment Title']||'')):sort==='date-asc'?new Date(a['Submitted At']||0)-new Date(b['Submitted At']||0):new Date(b['Submitted At']||0)-new Date(a['Submitted At']||0));
+  tbody.replaceChildren();resultCount.textContent='Showing '+rows.length+' of '+list.length+' submissions.';
+  if(!rows.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=6;td.textContent='No submissions match the selected filters.';tr.append(td);tbody.append(tr);return;}
+  rows.forEach(sub=>{
+   const tr=document.createElement('tr');
+   const assignment=document.createElement('td');assignment.textContent=sub['Assignment Title']||'';
+   const reg=document.createElement('td');reg.textContent=sub['Register Number']||'';
+   const student=document.createElement('td');student.textContent=sub['Student Name']||'';
+   const submittedFile=document.createElement('td');submittedFile.style.fontSize='.85rem';const submittedAt=document.createElement('div');submittedAt.textContent=sub['Submitted At']?new Date(sub['Submitted At']).toLocaleDateString():'';const link=document.createElement('a');link.href=sub['File URL']||'#';link.target='_blank';link.rel='noopener';link.textContent=sub['File Name']||'Open file';link.style.overflowWrap='anywhere';submittedFile.append(submittedAt,link);
+   const statusMarks=document.createElement('td');const statusLine=document.createElement('div');statusLine.textContent=sub.Status||'';const marksLine=document.createElement('div');marksLine.style.marginTop='4px';marksLine.style.fontWeight='650';marksLine.textContent=sub.Status==='Released'?sub.Marks+'/'+sub['Maximum Marks']:'';statusMarks.append(statusLine,marksLine);
+   const feedbackCell=document.createElement('td');feedbackCell.style.minWidth='360px';
+   if(sub.Status==='Released'){feedbackCell.textContent=sub['Faculty Feedback']||'';}
+   else{
+    const generate=document.createElement('button');generate.textContent='Generate AI Feedback';
+    const marksField=document.createElement('div');marksField.className='field';const marksLabel=document.createElement('label');marksLabel.textContent='Marks to be awarded (maximum '+sub['Maximum Marks']+')';const marks=document.createElement('input');marks.type='number';marks.min='0';marks.max=String(sub['Maximum Marks']||100);marks.placeholder='Marks';marks.value=sub['AI Suggested Marks']!==''&&sub['AI Suggested Marks']!=null?sub['AI Suggested Marks']:'';marksField.append(marksLabel,marks);
+    const feedbackField=document.createElement('div');feedbackField.className='field';const feedbackLabel=document.createElement('label');feedbackLabel.textContent='Feedback to be published to the student';const feedback=document.createElement('textarea');feedback.className='review-feedback';feedback.rows=10;feedback.placeholder='Review and edit the feedback before publishing';feedback.value=sub['AI Feedback']||'';feedbackField.append(feedbackLabel,feedback);
+    generate.onclick=()=>{generate.disabled=true;generate.textContent='Evaluating…';call('generateAssignmentFeedback',{pin,submissionId:sub['Submission ID']},result=>{generate.disabled=false;generate.textContent='Generate AI Feedback';if(!result.ok){alert(result.message);return;}marks.value=result.suggestedMarks;feedback.value=result.feedback;alert(result.message);});};
+    const approve=document.createElement('button');approve.className='primary';approve.textContent='Faculty Verify & Publish';approve.onclick=()=>{if(!confirm('You are responsible for the final marks and feedback. Publish this faculty-verified result?'))return;approve.disabled=true;call('releaseResult',{pin,submissionId:sub['Submission ID'],marks:marks.value,feedback:feedback.value},result=>{approve.disabled=false;alert(result.message);if(result.ok)$('refreshSubmissions').click();});};
+    feedbackCell.append(generate,marksField,feedbackField,approve);
+   }
+   tr.append(assignment,reg,student,submittedFile,statusMarks,feedbackCell);tbody.append(tr);
+  });
+ };
+ [search,assignmentSelect,statusSelect,sortSelect].forEach(control=>control.addEventListener('input',render));
+ render();
 });
 $('checkResult').onclick=()=>call('releasedResult',{registerNumber:$('rReg').value,receiptCode:$('rCode').value},d=>{$('resultStatus').textContent=d.ok?'Assignment: '+d.result.assignmentTitle+'\nMarks: '+d.result.marks+'\nFeedback: '+d.result.feedback+'\nReleased: '+d.result.releasedAt:d.message;});
 $('ask').onclick = () => {
