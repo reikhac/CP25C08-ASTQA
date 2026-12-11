@@ -114,28 +114,28 @@ $('refreshSubmissions').onclick=()=>call('facultySubmissions',{pin},d=>{
  if(!d.ok){box.textContent=d.message;return;}
  const list=d.submissions||[];
  if(!list.length){box.textContent='No assignment submissions yet.';return;}
- const wrap=document.createElement('div');wrap.className='scroll';const table=document.createElement('table');table.style.minWidth='1050px';
- const thead=document.createElement('thead'),hr=document.createElement('tr');['Assignment','Student','Register No.','Submitted','File','Status','Marks / Feedback'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th);});thead.append(hr);
+ const wrap=document.createElement('div');wrap.className='scroll';const table=document.createElement('table');table.style.minWidth='1100px';
+ const thead=document.createElement('thead'),hr=document.createElement('tr');['Assignment','Register Number','Student','Submitted Date & Submitted File','Status / Marks','Feedback'].forEach(x=>{const th=document.createElement('th');th.textContent=x;hr.append(th);});thead.append(hr);
  const tbody=document.createElement('tbody');
  list.forEach(sub=>{
   const tr=document.createElement('tr');
   const assignment=document.createElement('td');assignment.textContent=sub['Assignment Title']||'';
-  const student=document.createElement('td');student.textContent=sub['Student Name']||'';
   const reg=document.createElement('td');reg.textContent=sub['Register Number']||'';
-  const submitted=document.createElement('td');submitted.textContent=sub['Submitted At']?new Date(sub['Submitted At']).toLocaleString():'';
-  const file=document.createElement('td');const link=document.createElement('a');link.href=sub['File URL'];link.target='_blank';link.rel='noopener';link.textContent=sub['File Name']||'Open file';file.append(link);
-  const status=document.createElement('td');status.textContent=sub.Status||'';
-  const result=document.createElement('td');
+  const student=document.createElement('td');student.textContent=sub['Student Name']||'';
+  const submittedFile=document.createElement('td');const submittedAt=document.createElement('div');submittedAt.textContent=sub['Submitted At']?new Date(sub['Submitted At']).toLocaleString():'';const link=document.createElement('a');link.href=sub['File URL']||'#';link.target='_blank';link.rel='noopener';link.textContent=sub['File Name']||'Open file';submittedFile.append(submittedAt,link);
+  const statusMarks=document.createElement('td');statusMarks.textContent=(sub.Status||'')+(sub.Status==='Released'?' · '+sub.Marks+'/'+sub['Maximum Marks']:'');
+  const feedbackCell=document.createElement('td');
   if(sub.Status==='Released'){
-   result.textContent='Published: '+sub.Marks+'/'+sub['Maximum Marks']+' · '+(sub['Faculty Feedback']||'');
+   feedbackCell.textContent=sub['Faculty Feedback']||'';
   }else{
+   const generate=document.createElement('button');generate.textContent='Generate AI Feedback';
    const marksField=document.createElement('div');marksField.className='field';const marksLabel=document.createElement('label');marksLabel.textContent='Marks to be awarded (maximum '+sub['Maximum Marks']+')';const marks=document.createElement('input');marks.type='number';marks.min='0';marks.max=String(sub['Maximum Marks']||100);marks.placeholder='Marks';marks.value=sub['AI Suggested Marks']!==''&&sub['AI Suggested Marks']!=null?sub['AI Suggested Marks']:'';marksField.append(marksLabel,marks);
    const feedbackField=document.createElement('div');feedbackField.className='field';const feedbackLabel=document.createElement('label');feedbackLabel.textContent='Feedback to be published to the student';const feedback=document.createElement('textarea');feedback.className='review-feedback';feedback.rows=10;feedback.placeholder='Review and edit the feedback before publishing';feedback.value=sub['AI Feedback']||'';feedbackField.append(feedbackLabel,feedback);
-   const generate=document.createElement('button');generate.textContent='Generate AI Feedback';generate.onclick=()=>{generate.disabled=true;generate.textContent='Evaluating…';call('generateAssignmentFeedback',{pin,submissionId:sub['Submission ID']},result=>{generate.disabled=false;generate.textContent='Generate AI Feedback';if(!result.ok){alert(result.message);return;}marks.value=result.suggestedMarks;feedback.value=result.feedback;alert(result.message);});};
+   generate.onclick=()=>{generate.disabled=true;generate.textContent='Evaluating…';call('generateAssignmentFeedback',{pin,submissionId:sub['Submission ID']},result=>{generate.disabled=false;generate.textContent='Generate AI Feedback';if(!result.ok){alert(result.message);return;}marks.value=result.suggestedMarks;feedback.value=result.feedback;alert(result.message);});};
    const approve=document.createElement('button');approve.className='primary';approve.textContent='Faculty Verify & Publish';approve.onclick=()=>{if(!confirm('You are responsible for the final marks and feedback. Publish this faculty-verified result?'))return;approve.disabled=true;call('releaseResult',{pin,submissionId:sub['Submission ID'],marks:marks.value,feedback:feedback.value},result=>{approve.disabled=false;alert(result.message);if(result.ok)$('refreshSubmissions').click();});};
-   result.append(marksField,feedbackField,generate,approve);
+   feedbackCell.append(generate,marksField,feedbackField,approve);
   }
-  tr.append(assignment,student,reg,submitted,file,status,result);tbody.append(tr);
+  tr.append(assignment,reg,student,submittedFile,statusMarks,feedbackCell);tbody.append(tr);
  });
  table.append(thead,tbody);wrap.append(table);box.append(wrap);
 });
