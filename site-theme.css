@@ -16,6 +16,8 @@
 /* Shared typography only. Page styles remain responsible for their own
    colours, controls, tabs and dark-mode palettes. */
 body{
+  background:#fff!important;
+  color:#14213d!important;
   font-family:'Atkinson Hyperlegible','Noto Sans Tamil',system-ui,sans-serif;
   font-size:17px;
   line-height:1.6;
