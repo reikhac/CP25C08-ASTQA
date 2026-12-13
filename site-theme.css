@@ -145,3 +145,14 @@ footer.course-footer{
   .kcet-nav a{padding:10px 9px;font-size:14px}
   .kcet-content{padding:16px 12px}
 }
+
+/* Weekly schedule: mandated activity cells use a dark tab with white text. */
+.sched td.act,
+.sched td.act .u,
+.sched td.act strong{
+  background:#1f3864!important;
+  color:#fff!important;
+}
+.sched td.act[data-l]::before{
+  color:#fff!important;
+}
