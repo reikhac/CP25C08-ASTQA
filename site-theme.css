@@ -31,6 +31,29 @@ h1,h2,h3,h4{
   outline-offset:3px;
 }
 
+
+/* Enforce one accessible light palette across all course pages.
+   This also neutralizes page-level dark-mode variables that otherwise
+   produce pale text on the requested white background. */
+:root{
+  color-scheme:light!important;
+  --bg:#fff!important;
+  --surface:#fff!important;
+  --ink:#14213d!important;
+  --muted:#44506b!important;
+  --line:#d5dcea!important;
+  --accent:#176b50!important;
+  --accentbg:#e7f1eb!important;
+  --accent-bg:#e7f1eb!important;
+  --soft:#e7f1eb!important;
+  --green:#176b50!important;
+  --pass:#176b50!important;
+  --pass-bg:#e7f1eb!important;
+  --bad:#a3322a!important;
+  --badbg:#f8e3e0!important;
+}
+html,body{background:#fff!important;color:#14213d!important}
+
 /* Optional KCET masthead components */
 .kcet-site-header{
   position:relative;
