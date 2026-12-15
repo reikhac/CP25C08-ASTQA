@@ -10,6 +10,11 @@ function setupCP25C08() {
   ensureSheet_(ss,'Submissions',['Submission ID','Submitted At','Register Number','Student Name','Class / Section','Test Case Design /25','Decision Table /25','State Transition /25','Defect Reporting & Execution /25','Total /100','Percentage','Performance Band','Activities Completed /4','Faculty Feedback','Student Reflection']);
   ensureSheet_(ss,'Assignments',['Assignment ID','Created At','Title','Unit','Description','Due Date','Maximum Marks','Rubric','Published']);
   ensureSheet_(ss,'Assignment Submissions',['Submission ID','Submitted At','Assignment ID','Assignment Title','Register Number','Student Name','File Name','Mime Type','Drive File ID','File URL','Receipt Code','Status','Marks','Faculty Feedback','Released At']);
+  ensureSheet_(ss,'Quiz Attempts',['Attempt ID','Submitted At','Register Number','Student Name','Class / Section','Unit ID','Unit Title','Score','Badge','Total Questions','Correct Answers','Accuracy %']);
+  ensureSheet_(ss,'Quiz Responses',['Attempt ID','Submitted At','Register Number','Student Name','Class / Section','Unit ID','Question ID','Question','Selected Answer','Correct Answer','Correct?','CO','Bloom Level','Difficulty']);
+  ensureSheet_(ss,'Unit-wise Analysis',['Unit','Unit Title','Attempts','Unique Students','Average Score','Average Accuracy %','Correct Responses','Total Responses']);
+  ensureSheet_(ss,'CO-wise Attainment',['Course Outcome','Correct Responses','Total Responses','Attainment %']);
+  ensureSheet_(ss,'Question Analysis',['Unit','Question ID','Question','CO','Total Responses','Incorrect Responses','Incorrect %','Students Affected']);
   if(!props.getProperty(CFG.folderProperty)){const folder=DriveApp.createFolder('CP25C08 Class Agent Submissions');props.setProperty(CFG.folderProperty,folder.getId());}
   Logger.log('Spreadsheet: '+ss.getUrl()); Logger.log('Assignment folder created/configured.'); return ss.getUrl();
 }
@@ -74,6 +79,7 @@ function doPost(e){
   Logger.log('[CP25C08_DIAG] doPost received action='+action+' requestId='+requestId+' payloadLength='+raw.length);
   switch(action){
    case 'submit':result=saveSubmission_(p);break;
+   case 'submitQuizAttempt':result=saveQuizAttempt_(p);break;
    case 'records':result=getRecords_(p);break;
    case 'facultyCheck':requireFaculty_(p.pin);result={ok:true,message:'Faculty access verified.'};break;
    case 'assignments':result=listAssignments_();break;
@@ -340,3 +346,55 @@ function rowsAsObjects_(sh){if(!sh||sh.getLastRow()<2)return[];const v=sh.getDat
 function band_(n){return n>=90?'Excellent':n>=75?'Very Good':n>=60?'Good':n>=50?'Satisfactory':'Needs Improvement';}
 function clean_(v,max){return String(v||'').trim().replace(/[<>]/g,'').slice(0,max);}
 function bridge_(data,requestId){const message={type:'CP25C08_CLASS_AGENT_RESULT',requestId:String(requestId||''),data};const payload=JSON.stringify(message).replace(/</g,'\\u003c');const html='<!doctype html><html><head><meta charset="utf-8"></head><body><script>(function(){var message='+payload+';try{window.top.postMessage(message,"*");}catch(e){}})();</script></body></html>';return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);}
+
+
+function saveQuizAttempt_(p){
+ const reg=clean_(p.registerNumber,40),name=clean_(p.studentName,100),section=clean_(p.studentClass,60);
+ const unit=String(p.unitId||''),title=clean_(p.unitTitle,160);
+ const results=Array.isArray(p.questionResults)?p.questionResults:[];
+ if(!reg||!name||!section||!title)return{ok:false,message:'Register number, student name, class/section and unit are required.'};
+ if(!['I','II','III','IV','V','VI'].includes(unit))return{ok:false,message:'Invalid unit ID.'};
+ if(results.length!==20)return{ok:false,message:'Expected 20 question responses; received '+results.length+'.'};
+ const validCO=['CO1','CO2','CO3','CO4'];
+ const rows=[];
+ for(let i=0;i<results.length;i++){
+  const r=results[i]||{};
+  if(typeof r.isCorrect!=='boolean'||!validCO.includes(String(r.co))||!/^K[1-6]$/.test(String(r.bloom)))
+   return{ok:false,message:'Invalid OBE mapping or correctness value in question '+(i+1)+'.'};
+  rows.push([clean_(r.questionId,60),clean_(r.question,1200),clean_(r.selectedAnswer,500),clean_(r.correctAnswer,500),r.isCorrect,String(r.co),String(r.bloom),clean_(r.difficulty,30)]);
+ }
+ const correct=rows.filter(r=>r[4]===true).length;
+ const score=Number(p.score);
+ if(!Number.isFinite(score)||score<0||score>10000)return{ok:false,message:'Invalid quiz score.'};
+ const ss=db_(),attempts=ss.getSheetByName('Quiz Attempts'),answers=ss.getSheetByName('Quiz Responses');
+ if(!attempts||!answers)throw new Error('Quiz sheets missing. Run setupCP25C08().');
+ const id=Utilities.getUuid(),now=new Date(),accuracy=Math.round(correct/20*100);
+ attempts.appendRow([id,now,reg,name,section,unit,title,score,clean_(p.badge,30),20,correct,accuracy]);
+ const responseRows=rows.map(r=>[id,now,reg,name,section,unit,...r]);
+ answers.getRange(answers.getLastRow()+1,1,responseRows.length,responseRows[0].length).setValues(responseRows);
+ const students=ss.getSheetByName('Students'),existing=students.getDataRange().getValues();
+ const idx=existing.findIndex((r,i)=>i>0&&String(r[0]).toLowerCase()===reg.toLowerCase());
+ if(idx<0)students.appendRow([reg,name,section,now]);else students.getRange(idx+1,2,1,2).setValues([[name,section]]);
+ refreshQuizAnalytics_();
+ return{ok:true,message:'Quiz result saved successfully.',attemptId:id,correctAnswers:correct,accuracy:accuracy};
+}
+function refreshQuizAnalytics_(){
+ const ss=db_(),attempts=rowsAsObjects_(ss.getSheetByName('Quiz Attempts')),responses=rowsAsObjects_(ss.getSheetByName('Quiz Responses'));
+ const names={I:'Unit I',II:'Unit II',III:'Unit III',IV:'Unit IV',V:'Unit V',VI:'Unit VI'};
+ const units=['I','II','III','IV','V','VI'].map(u=>{
+  const a=attempts.filter(x=>String(x['Unit ID'])===u),r=responses.filter(x=>String(x['Unit ID'])===u),correct=r.filter(x=>String(x['Correct?']).toUpperCase()==='TRUE').length;
+  return[u,names[u],a.length,new Set(a.map(x=>x['Register Number'])).size,a.length?Number((a.reduce((s,x)=>s+Number(x.Score||0),0)/a.length).toFixed(2)):0,r.length?Number((correct/r.length*100).toFixed(2)):0,correct,r.length];
+ });
+ writeQuizSheet_(ss,'Unit-wise Analysis',['Unit','Unit Title','Attempts','Unique Students','Average Score','Average Accuracy %','Correct Responses','Total Responses'],units);
+ const co=['CO1','CO2','CO3','CO4'].map(k=>{const r=responses.filter(x=>String(x.CO)===k),n=r.filter(x=>String(x['Correct?']).toUpperCase()==='TRUE').length;return[k,n,r.length,r.length?Number((n/r.length*100).toFixed(2)):0];});
+ writeQuizSheet_(ss,'CO-wise Attainment',['Course Outcome','Correct Responses','Total Responses','Attainment %'],co);
+ const groups={};responses.forEach(x=>{const k=String(x['Unit ID'])+'|'+String(x['Question ID']);if(!groups[k])groups[k]={u:x['Unit ID'],id:x['Question ID'],q:x.Question,co:x.CO,n:0,bad:0,students:new Set()};const g=groups[k];g.n++;if(String(x['Correct?']).toUpperCase()!=='TRUE'){g.bad++;g.students.add(String(x['Register Number']));}});
+ const qr=Object.values(groups).sort((a,b)=>b.bad-a.bad).map(x=>[x.u,x.id,x.q,x.co,x.n,x.bad,x.n?Number((x.bad/x.n*100).toFixed(2)):0,x.students.size]);
+ writeQuizSheet_(ss,'Question Analysis',['Unit','Question ID','Question','CO','Total Responses','Incorrect Responses','Incorrect %','Students Affected'],qr);
+}
+function writeQuizSheet_(ss,name,headers,rows){
+ let sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);
+ sh.clearContents();sh.getRange(1,1,1,headers.length).setValues([headers]);
+ if(rows.length)sh.getRange(2,1,rows.length,headers.length).setValues(rows);
+ sh.setFrozenRows(1);sh.getRange(1,1,1,headers.length).setFontWeight('bold').setWrap(true);sh.autoResizeColumns(1,headers.length);
+}
