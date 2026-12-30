@@ -13,7 +13,7 @@ html.embedded-dashboard #accessCard{display:none!important}html.embedded-dashboa
 
 </main><footer class="course-footer"><div class="course-footer-inner">Anna University, Chennai · M.E. Computer Science and Engineering · Regulations 2025 · CP25C08</div></footer><iframe name="bridge" id="bridge" hidden></iframe><form id="request" method="post" target="bridge" hidden><input type="hidden" name="payload" id="requestPayload"></form>
 <script>
-const ENDPOINT='https://script.google.com/macros/s/AKfycbwgW4I1dRWqzU8q9BOX-dIWUBtyWQ9LmFSAIysRg7ImAEGWEuo0sdlYb4QFwltkg24l/exec';
+const ENDPOINT='https://script.google.com/macros/s/AKfycbyi_cZs0NATTDtIehfeC0hieoeA1LXlBPsy9IX8UaG059vPJGVNp92PiuGe8jmZcJA2/exec';
 const $=id=>document.getElementById(id);let currentRequest='';const embedded=new URLSearchParams(location.search).has('embed');
 function loadRecords(pin){if(ENDPOINT.startsWith('PASTE_')){$('message').textContent='Configure the deployed Apps Script URL in this page first.';return;}currentRequest='records_'+Date.now()+'_'+Math.random().toString(36).slice(2);const payload={action:'records',pin:pin,requestId:currentRequest};$('requestPayload').value=JSON.stringify(payload);$('request').action=ENDPOINT;$('message').hidden=false;$('message').textContent='Loading class summary…';$('request').submit();}
 if(embedded){document.documentElement.classList.add('embedded-dashboard');$('accessCard').hidden=true;$('accessCard').style.display='none';$('message').hidden=false;$('message').textContent='Waiting for Faculty Workspace access…';}
