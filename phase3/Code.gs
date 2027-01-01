@@ -81,6 +81,7 @@ function doPost(e){
    case 'submit':result=saveSubmission_(p);break;
    case 'submitQuizAttempt':result=saveQuizAttempt_(p);break;
    case 'records':result=getRecords_(p);break;
+   case 'reportData':result=getReportData_(p);break;
    case 'facultyCheck':requireFaculty_(p.pin);result={ok:true,message:'Faculty access verified.'};break;
    case 'assignments':result=listAssignments_();break;
    case 'createAssignment':result=createAssignment_(p);break;
@@ -340,6 +341,26 @@ function askClassQuestion_(p,requestId){
   return{ok:false,message:'Gemini request failed: '+String(err.message||err)};
  }
 }
+
+/** Read-only faculty reporting payload. Does not create columns or write to sheets. */
+function getReportData_(p){
+ requireFaculty_(p.pin);
+ const ss=db_(),read=name=>rowsAsObjects_(ss.getSheetByName(name));
+ const assignmentRows=read('Assignments'),assignmentMap={};
+ assignmentRows.forEach(a=>assignmentMap[String(a['Assignment ID'])]=a);
+ const assignmentSubmissions=read('Assignment Submissions').map(x=>{
+  const a=assignmentMap[String(x['Assignment ID'])]||{};
+  return {'Submission ID':x['Submission ID'],'Submitted At':x['Submitted At'],'Assignment ID':x['Assignment ID'],
+   'Assignment Title':x['Assignment Title'],'Register Number':x['Register Number'],'Student Name':x['Student Name'],
+   'File Name':x['File Name'],'Status':x.Status,'Marks':x.Marks,'Maximum Marks':a['Maximum Marks']||'',
+   'Faculty Feedback':x['Faculty Feedback'],'Released At':x['Released At'],
+   'AI Suggested Marks':x['AI Suggested Marks'],'AI Evaluation Status':x['AI Evaluation Status']};
+ });
+ return {ok:true,generatedAt:new Date().toISOString(),students:read('Students'),
+  practicalSubmissions:read('Submissions'),quizAttempts:read('Quiz Attempts'),
+  quizResponses:read('Quiz Responses'),assignments:assignmentRows,assignmentSubmissions};
+}
+
 function requireFaculty_(pin){const saved=PropertiesService.getScriptProperties().getProperty(CFG.pinProperty);if(!saved||String(pin||'')!==saved)throw new Error('Faculty PIN is incorrect or has not been configured.');}
 function db_(){const id=PropertiesService.getScriptProperties().getProperty(CFG.spreadsheetProperty);if(!id)throw new Error('Run setupCP25C08() first.');return SpreadsheetApp.openById(id);}
 function rowsAsObjects_(sh){if(!sh||sh.getLastRow()<2)return[];const v=sh.getDataRange().getValues(),h=v.shift();return v.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i] instanceof Date?r[i].toISOString():r[i]])));}
